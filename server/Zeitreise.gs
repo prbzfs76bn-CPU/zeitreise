@@ -115,7 +115,7 @@ function oeffentlich_(s) {
     r: { id: r.id, nr: r.nr, phase: r.phase, start: r.start, ende: r.ende, rest: r.rest, v: r.v, stich: r.stich, sieger: r.sieger, siegAb: r.siegAb, siegBis: r.siegBis },
     letzter: s.hist.length ? { nr: s.hist[s.hist.length - 1].nr, sieger: s.hist[s.hist.length - 1].sieger } : null,
     naechste: s.cfg.gewinnspiel && n ? n.fehlen : 0, gewinnspiel: s.cfg.gewinnspiel && s.preise.some((p) => p.aktiv && p.weg < p.anzahl),
-    shows: s.shows.filter((x) => x.bis > jetzt - 1000).map((x) => { const g = s.gew.find((y) => y.id === x.gid); return g ? { id: x.id, ab: x.ab, auf: x.auf, bis: x.bis, nr: g.nr, name: s.cfg.nameZeigen ? g.name : '', preis: g.preis, text: g.text, foto: g.foto, direkt: g.weg === 'direkt', max: s.teiln } : null; }).filter(Boolean),
+    shows: s.shows.filter((x) => x.bis > jetzt - 1000).map((x) => { const g = s.gew.find((y) => y.id === x.gid); return g ? { id: x.id, ab: x.ab, auf: x.auf, bis: x.bis, nr: g.nr, name: s.cfg.nameZeigen || !g.nr ? g.name : '', preis: g.preis, text: g.text, foto: g.foto, direkt: g.weg === 'direkt', max: s.teiln } : null; }).filter(Boolean),
     // Wer gewonnen hat, erkennt das eigene Handy an der Nummer – den Code bekommt nur das richtige Gerät (Weg „ich“)
     gewonnen: s.gew.filter((g) => !g.abgeholt && g.nr).slice(-150).map((g) => [g.nr, g.id, g.auf]),
     takt: Math.min(25, 8 + Math.floor(r.nrs.length / 18)) };
@@ -343,6 +343,16 @@ const AKTION = {
     if (!t.length) throw fehler_(409, 'Es gibt noch niemanden, der gewinnen kann.');
     const nr = t[zufall_(t.length)];
     return { gewinner: gewinn_(s, p, nr, nameVon_(geraete_(s), nr), 'manuell') };
+  },
+  // Gewinner selbst bestimmen: Nummer oder Name, dazu ein Gewinn aus der Liste oder ein freier Text
+  gewinnerEintragen(s, b) {
+    const t = String(b.nr === undefined || b.nr === null ? '' : b.nr).trim(), nr = t ? Number(t) : 0;
+    if (t && (!Number.isInteger(nr) || nr < 1 || nr > s.teiln)) throw fehler_(400, 'Diese Teilnehmernummer gibt es noch nicht. Du kannst auch nur den Namen eintragen.');
+    const name = text_(b.name, 'Name', 30, true) || (nr ? nameVon_(geraete_(s), nr) : '');
+    if (!nr && !name) throw fehler_(400, 'Bitte eine Nummer oder einen Namen eintragen.');
+    const p = b.preis ? preis_(s, b.preis) : { name: text_(b.text, 'Gewinn', 60) };
+    if (p.id && p.weg >= p.anzahl) throw fehler_(409, 'Von diesem Gewinn ist keiner mehr übrig.');
+    return { gewinner: gewinn_(s, p, nr, name, 'eingetragen') };
   },
   showEnde(s) {
     const jetzt = Date.now(), x = s.shows.find((y) => y.ab <= jetzt + 600 && y.bis > jetzt);

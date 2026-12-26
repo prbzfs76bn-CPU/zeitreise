@@ -94,7 +94,7 @@ function steuern() {
           lauf && taste('Jetzt beenden und Sieger zeigen', 'pi breit klein', () => fragen('Abstimmung jetzt beenden?', 'Der Sieger erscheint sofort auf der Leinwand.' + (c.auto ? ' Danach startet von allein die nächste Runde.' : ''), 'Ja, Sieger zeigen', () => api('beenden', { key: s.key }))),
           an && taste('Timer zurück\u00adsetzen', '', mach('restzeit', { minuten: r.stich ? c.stichDauer : c.dauer }, 'Der Timer läuft wieder von vorn')),
           lauf && taste('Pause', '', mach('pausieren', {}, 'Pausiert'))))), el('div', { class: 'sp' },
-    c.gewinnspiel && el('div', { class: 'tasten', style: 'margin-bottom:14px' }, taste('Gewinner auslosen', 'gold breit', auslosen)),
+    el('div', { class: 'tasten losen', style: 'margin-bottom:14px' }, c.gewinnspiel && taste('Gewinner auslosen', 'gold', auslosen), taste('Gewinner eintragen', 'gold' + (c.gewinnspiel ? '' : ' breit'), eintragen)),
     el('div', { class: 'karte' }, el('h2', {}, 'Welche Musik läuft gerade?'),
       el('div', { class: 'wahl2', style: 'margin:0' }, el('button', { type: 'button', style: 'flex-basis:100%', class: s.musik ? '' : 'an', onclick: mach('musik', { wahl: '' }, 'Der Sieger der Abstimmung bestimmt') }, 'Der Sieger der Abstimmung' + (!s.musik && s.laeuft ? ' (' + ZR.NAME[s.laeuft] + ')' : '')), W.map((w) => el('button', { type: 'button', style: 'min-width:80px', class: s.musik === w ? 'an' : '', onclick: mach('musik', { wahl: w }, 'Die Leinwand zeigt jetzt: ' + ZR.NAME[w]) }, ZR.NAME[w])))),
     el('div', { class: 'tasten', style: 'margin-bottom:14px' }, el('a', { class: 'bl', href: LEINWAND, target: '_blank', rel: 'noopener' }, 'Leinwand öffnen'), el('button', { type: 'button', class: 'li', onclick: qr }, 'QR-Code'),
@@ -113,6 +113,16 @@ function auslosen() {
   auf(el('h2', {}, 'Gewinner auslosen'), el('h3', {}, 'Was wird verlost?'), el('div', { class: 'wahl2' }, l.map((p) => el('button', { type: 'button', class: p.id === zuletzt ? 'an' : '', onclick: () => { zuletzt = p.id; auslosen(); } }, p.name + ' (noch ' + (p.anzahl - p.weg) + ')'))),
     el('h3', {}, 'Wer kann gewinnen?'), el('div', { class: 'wahl2' }, [['runde', 'Teilnehmer dieser Runde'], ['alle', 'Alle Teilnehmer des Abends']].map(([k, t]) => el('button', { type: 'button', class: kreis === k ? 'an' : '', onclick: () => { kreis = k; auslosen(); } }, t + ' (' + s.topf[k] + ')'))),
     el('div', { class: 'tasten' }, taste('Gewinner auslosen', 'gold breit', (e) => tun(e.currentTarget, async () => { const d = await api('auslosen', { preis: zuletzt, kreis, key: s.key }); zu(); zeichnen(); meldung('Die Show läuft! Gewinner: Nr. ' + ZR.nummer(d.gewinner.nr) + (d.gewinner.name ? ' – ' + d.gewinner.name : ''), true); }), !n)), !n && el('p', { style: 'margin-top:10px' }, 'In diesem Kreis kann gerade niemand gewinnen.'), el('div', { class: 'knoepfe' }, schliessen()));
+}
+
+// Gewinner selbst bestimmen
+function eintragen() {
+  const l = s.preise.filter((p) => p.weg < p.anzahl), box = el('div', { class: 'wahl2' }), frei = feld('Was gibt es?', 'text', { maxlength: 60, placeholder: 'z. B. Getränkegutschein' }); let wahl = l.length ? l[0].id : 0;
+  const zeig = () => { box.replaceChildren(...[...l.map((p) => [p.id, p.name + ' (noch ' + (p.anzahl - p.weg) + ')']), [0, 'Etwas anderes']].map(([id, t]) => el('button', { type: 'button', class: id === wahl ? 'an' : '', onclick: () => { wahl = id; zeig(); } }, t))); box.hidden = !l.length; frei.hidden = !!wahl; }; zeig();
+  auf(el('h2', {}, 'Gewinner eintragen'), form(async (f) => { const d = await api('gewinnerEintragen', { nr: f.nr.value.trim(), name: f.gname.value, preis: wahl, text: f.text.value, key: s.key }); zu(); zeichnen(); meldung('Läuft jetzt auf der Leinwand: ' + (d.gewinner.name || 'Nr. ' + ZR.nummer(d.gewinner.nr)), true); },
+    el('p', { class: 'hell' }, 'Nummer oder Name reicht. Mit Nummer bekommt der Gast den Gewinn auch aufs Handy.'),
+    el('div', { class: 'reihe', style: 'margin-bottom:12px' }, feld('Teilnehmernummer', 'nr', { inputmode: 'numeric', maxlength: 6 }), feld('Name', 'gname', { maxlength: 30 })), el('h3', {}, 'Gewinn'), box, frei,
+    el('div', { class: 'knoepfe' }, ok('Auf der Leinwand zeigen', 'gold'), schliessen())));
 }
 
 // ---------- Gewinne ----------
@@ -135,7 +145,7 @@ function preisZeile(p) {
 }
 function gewinnerZeile(g) {
   const warte = g.auf > ZR.jetzt();
-  return el('div', { class: 'zeile' }, el('div', {}, el('strong', {}, (g.nr ? 'Nr. ' + ZR.nummer(g.nr) : '') + (g.nr && g.name ? ' – ' : '') + g.name), el('div', {}, g.preis), el('div', { class: 'hell' }, datumZeit(g.zeit) + ' · ' + { manuell: 'von Hand', auto: 'bei Stimme ' + g.schwelle, direkt: 'Direktgewinn Stimme ' + g.schwelle, test: 'Testgewinner' }[g.weg]), el('span', { class: 'code' }, g.code), ' ', g.abgeholt ? el('span', { class: 'marke g' }, 'abgeholt ' + uhrzeit(g.abgeholt)) : el('span', { class: 'marke o' }, warte ? 'läuft gerade' : 'noch nicht abgeholt')),
+  return el('div', { class: 'zeile' }, el('div', {}, el('strong', {}, (g.nr ? 'Nr. ' + ZR.nummer(g.nr) : '') + (g.nr && g.name ? ' – ' : '') + g.name), el('div', {}, g.preis), el('div', { class: 'hell' }, datumZeit(g.zeit) + ' · ' + { manuell: 'von Hand', auto: 'bei Stimme ' + g.schwelle, direkt: 'Direktgewinn Stimme ' + g.schwelle, eingetragen: 'von Hand eingetragen' }[g.weg]), el('span', { class: 'code' }, g.code), ' ', g.abgeholt ? el('span', { class: 'marke g' }, 'abgeholt ' + uhrzeit(g.abgeholt)) : el('span', { class: 'marke o' }, warte ? 'läuft gerade' : 'noch nicht abgeholt')),
     b(g.abgeholt ? 'Doch nicht abgeholt' : 'Abgeholt', g.abgeholt ? '' : 'gruen', mach('abgeholt', { id: g.id, ja: !g.abgeholt })), b('Mehr', '', () => auf(el('h2', {}, 'Gewinner ' + (g.nr ? 'Nr. ' + ZR.nummer(g.nr) : g.name)), el('div', { class: 'knoepfe' }, b('Noch einmal auf der Leinwand zeigen', '', (e) => tun(e.currentTarget, async () => { await api('showNochmal', { id: g.id, key: s.key }); zu(); zeichnen(); }, 'Läuft gleich')), b('Aus der Liste löschen', 'rot', () => fragen('Gewinner löschen?', 'Der Gewinn kommt zurück in den Vorrat und verschwindet vom Handy des Gewinners.', 'Ja, löschen', () => api('gewinnerLoeschen', { id: g.id, key: s.key }), 'Gelöscht')), schliessen('Schließen')))));
 }
 async function verkleinern(datei) {
@@ -183,7 +193,7 @@ function sichern(name, text, art) { const a = el('a', { href: URL.createObjectUR
 const csv = (z) => '\ufeff' + z.map((r) => r.map((x) => { let t = String(x === undefined || x === null ? '' : x); if (/^[=+\-@\t]/.test(t)) t = "'" + t; return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }).join(';')).join('\r\n');
 const dname = (t, n) => n.replace(/[^A-Za-z0-9ÄÖÜäöüß]+/g, '-').replace(/^-|-$/g, '') + '-' + t;
 const rundenCsv = (h) => csv([['Runde', 'Start', 'Ende', 'Stimmen', ...W.flatMap((w) => [ZR.NAME[w], ZR.NAME[w] + ' %']), 'Sieger'], ...h.map((x) => { const p = ZR.prozente(x.v); return [x.nr + (x.stich ? ' Stichwahl' : ''), datumZeit(x.start), datumZeit(x.ende), x.stimmen, ...W.flatMap((w) => [x.v[w], p[w]]), x.sieger ? ZR.NAME[x.sieger] : 'Gleichstand']; })]);
-const gewinnerCsv = (l) => csv([['Zeitpunkt', 'Teilnehmer-Nr.', 'Name', 'Gewinn', 'Code', 'Auslosung', 'Abgeholt'], ...l.map((g) => [datumZeit(g.zeit), g.nr || '', g.name, g.preis, g.code, { manuell: 'von Hand', auto: 'automatisch bei ' + g.schwelle, direkt: 'Direktgewinn bei ' + g.schwelle, test: 'Test' }[g.weg], g.abgeholt ? datumZeit(g.abgeholt) : 'nein'])]);
+const gewinnerCsv = (l) => csv([['Zeitpunkt', 'Teilnehmer-Nr.', 'Name', 'Gewinn', 'Code', 'Auslosung', 'Abgeholt'], ...l.map((g) => [datumZeit(g.zeit), g.nr || '', g.name, g.preis, g.code, { manuell: 'von Hand', auto: 'automatisch bei ' + g.schwelle, direkt: 'Direktgewinn bei ' + g.schwelle, eingetragen: 'von Hand eingetragen' }[g.weg], g.abgeholt ? datumZeit(g.abgeholt) : 'nein'])]);
 function exportKnoepfe() {
   return el('div', { class: 'knoepfe', style: 'margin:0' }, b('Ergebnisse', '', () => sichern(dname('Ergebnisse.csv', s.name), rundenCsv(s.hist), 'text/csv')), b('Gewinnerliste', '', () => sichern(dname('Gewinner.csv', s.name), gewinnerCsv(s.gew), 'text/csv')),
     b('Alle Stimmen', '', (e) => tun(e.currentTarget, async () => { const d = await api('sicherung'); sichern(dname('Stimmen.csv', s.name), csv([['Zeit', 'Rundenkennung', 'Jahrzehnt', 'Teilnehmer-Nr.', 'Status'], ...d.stimmen.map((x) => [new Date(x.zeit).toLocaleString('de-DE'), x.runde, x.jahrzehnt, x.nr, x.status])]), 'text/csv'); })));

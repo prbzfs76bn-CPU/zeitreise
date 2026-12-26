@@ -57,7 +57,7 @@ h2{font-size:26px}h3{font-size:21px}.karte{padding:20px 24px;margin-bottom:14px}
 .breitbild{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;align-items:start}.breitbild:has(>.sp){grid-template-columns:1.25fr 1fr}
 .stand strong{font-size:32px}.stand .uhr{font-size:58px}.stand{margin-bottom:20px}
 .bal{grid-template-columns:92px 1fr 170px;gap:14px;font-size:27px;margin-bottom:14px}.bal i{height:46px;border-radius:11px}
-.tasten{gap:14px}.tasten button,.tasten a{min-height:88px;font-size:22px}.tasten .breit{min-height:104px;font-size:34px}.tasten .klein{min-height:88px;font-size:25px}
+.tasten{gap:14px}.tasten button,.tasten a{min-height:88px;font-size:22px}.tasten.losen button{min-height:104px;font-size:26px}.tasten .breit{min-height:104px;font-size:34px}.tasten .klein{min-height:88px;font-size:25px}
 .b,.wahl2 button,.reihe .b{min-height:64px;font-size:22px}input:not([type=checkbox]):not([type=radio]),select,textarea{min-height:64px;font-size:22px}
 .info,.kacheln span{font-size:20px}.zeile strong{font-size:25px}.zeile .b{min-height:58px;font-size:20px}.zeile img{width:92px;height:92px}.marke{font-size:18px}.code{font-size:26px}
 summary{font-size:25px;padding:20px}details[open]{columns:2;column-gap:20px}details[open]>summary{column-span:all}details>.karte{break-inside:avoid}
