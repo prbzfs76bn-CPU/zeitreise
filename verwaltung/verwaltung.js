@@ -101,7 +101,7 @@ function steuern() {
       taste('Alles auf Null', 'ro breit klein', () => fragen('Alles auf Null setzen?', 'Alle Stimmen, Teilnehmer und Gewinner werden gelöscht. Deine eingetragenen Gewinne und Einstellungen bleiben.', 'Ja, alles auf Null', () => api('allesZuruecksetzen', { key: s.key }), 'Alles steht auf Null'))));
 }
 function qr() {
-  auf(el('h2', {}, 'QR-Code für die Gäste'), el('img', { class: 'qrgross', src: '../bild/qr.svg', alt: 'QR-Code' }), el('p', { style: 'text-align:center;overflow-wrap:anywhere' }, GAST), el('p', { class: 'hell' }, 'Dieser Code bleibt immer gleich – du kannst ihn schon drucken.'),
+  auf(el('h2', {}, 'QR-Code für die Gäste'), el('img', { class: 'qrgross', src: '../bild/qr.svg?v=2', alt: 'QR-Code' }), el('p', { style: 'text-align:center;overflow-wrap:anywhere' }, GAST), el('p', { class: 'hell' }, 'Dieser Code bleibt immer gleich – du kannst ihn schon drucken.'),
     el('div', { class: 'knoepfe' }, el('a', { class: 'b weiss', href: '../druck/QR-Code-Zeitreise.png', download: true }, 'Als Bild'), el('a', { class: 'b weiss', href: '../druck/QR-Code-Zeitreise.pdf', target: '_blank' }, 'Als PDF'), schliessen('Schließen')));
 }
 let zuletzt = null, kreis = null;
