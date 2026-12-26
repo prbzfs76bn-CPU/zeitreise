@@ -86,19 +86,19 @@ function steuern() {
   setz(inhalt,
     el('div', { id: 'netz', class: 'karte achtung', hidden: true }, 'Keine Verbindung – die Anzeige hier ist nicht aktuell.'),
     s.shows.length > 0 && el('div', { class: 'karte achtung' }, el('h2', {}, 'Gewinner wird gezeigt'), b('Gewinnanzeige beenden', 'gold voll', mach('showEnde', {}, 'Zurück zur Abstimmung'))),
-    el('div', { class: 'karte' }, el('div', { class: 'stand' }, el('strong', {}, titel), el('span', { class: 'uhr', id: 'restuhr' }, restText())), balken(r.v, r.stich),
+    el('div', { class: 'breitbild' }, el('div', { class: 'sp' }, el('div', { class: 'karte haupt' }, el('div', { class: 'stand' }, el('strong', {}, titel), el('span', { class: 'uhr', id: 'restuhr' }, restText())), balken(r.v, r.stich),
       ph === 'gleichstand' ? el('div', { class: 'tasten' }, r.gleich.map((w) => taste(ZR.NAME[w] + ' gewinnen', { 80: 'pi', 90: 'li', '00': 'bl' }[w], mach('entscheiden', { wahl: w }))), taste('Stichwahl', 'gold', mach('stichwahl', {}, 'Die Stichwahl läuft')))
         : el('div', { class: 'tasten' },
           !an && taste('Abstimmung starten', 'gr breit', mach('starten', {}, 'Die Abstimmung läuft')),
           ph === 'pause' && taste('Weiter geht’s', 'gr breit', mach('fortsetzen', {}, 'Es geht weiter')),
           lauf && taste('Jetzt beenden und Sieger zeigen', 'pi breit klein', () => fragen('Abstimmung jetzt beenden?', 'Der Sieger erscheint sofort auf der Leinwand.' + (c.auto ? ' Danach startet von allein die nächste Runde.' : ''), 'Ja, Sieger zeigen', () => api('beenden', { key: s.key }))),
           an && taste('Timer zurück\u00adsetzen', '', mach('restzeit', { minuten: r.stich ? c.stichDauer : c.dauer }, 'Der Timer läuft wieder von vorn')),
-          lauf && taste('Pause', '', mach('pausieren', {}, 'Pausiert')))),
+          lauf && taste('Pause', '', mach('pausieren', {}, 'Pausiert'))))), el('div', { class: 'sp' },
     c.gewinnspiel && el('div', { class: 'tasten', style: 'margin-bottom:14px' }, taste('Gewinner auslosen', 'gold breit', auslosen)),
     el('div', { class: 'karte' }, el('h2', {}, 'Welche Musik läuft gerade?'),
       el('div', { class: 'wahl2', style: 'margin:0' }, el('button', { type: 'button', style: 'flex-basis:100%', class: s.musik ? '' : 'an', onclick: mach('musik', { wahl: '' }, 'Der Sieger der Abstimmung bestimmt') }, 'Der Sieger der Abstimmung' + (!s.musik && s.laeuft ? ' (' + ZR.NAME[s.laeuft] + ')' : '')), W.map((w) => el('button', { type: 'button', style: 'min-width:80px', class: s.musik === w ? 'an' : '', onclick: mach('musik', { wahl: w }, 'Die Leinwand zeigt jetzt: ' + ZR.NAME[w]) }, ZR.NAME[w])))),
     el('div', { class: 'tasten', style: 'margin-bottom:14px' }, el('a', { class: 'bl', href: LEINWAND, target: '_blank', rel: 'noopener' }, 'Leinwand öffnen'), el('button', { type: 'button', class: 'li', onclick: qr }, 'QR-Code'),
-      taste('Alles auf Null', 'ro breit klein', () => fragen('Alles auf Null setzen?', 'Alle Stimmen, Teilnehmer und Gewinner werden gelöscht. Deine eingetragenen Gewinne und Einstellungen bleiben.', 'Ja, alles auf Null', () => api('allesZuruecksetzen', { key: s.key }), 'Alles steht auf Null'))));
+      taste('Alles auf Null', 'ro breit klein', () => fragen('Alles auf Null setzen?', 'Alle Stimmen, Teilnehmer und Gewinner werden gelöscht. Deine eingetragenen Gewinne und Einstellungen bleiben.', 'Ja, alles auf Null', () => api('allesZuruecksetzen', { key: s.key }), 'Alles steht auf Null'))))));
 }
 function qr() {
   auf(el('h2', {}, 'QR-Code für die Gäste'), el('img', { class: 'qrgross', src: '../bild/qr.svg?v=2', alt: 'QR-Code' }), el('p', { style: 'text-align:center;overflow-wrap:anywhere' }, GAST), el('p', { class: 'hell' }, 'Dieser Code bleibt immer gleich – du kannst ihn schon drucken.'),
@@ -121,10 +121,10 @@ function gewinne() {
   const offen = s.preise.reduce((a, p) => a + (p.aktiv ? p.anzahl - p.weg : 0), 0), liste = el('div');
   const zeig = () => { const q = suche.trim().toUpperCase(), l = [...s.gew].reverse().filter((g) => !q || g.code.includes(q) || (g.nr && ZR.nummer(g.nr).includes(q)) || g.name.toUpperCase().includes(q) || g.preis.toUpperCase().includes(q));
     liste.replaceChildren(...(l.length ? l.map(gewinnerZeile) : [el('p', { class: 'hell' }, s.gew.length ? 'Nichts gefunden.' : 'Noch keine Gewinner.')])); };
-  setz(inhalt, 
+  setz(inhalt,
     !s.cfg.gewinnspiel && el('div', { class: 'karte achtung' }, el('p', {}, 'Das Gewinnspiel ist ausgeschaltet.'), b('Einschalten', 'gold', mach('einstellungen', { cfg: { gewinnspiel: true } }, 'Gewinnspiel an'))),
-    el('div', { class: 'karte' }, el('h2', {}, 'Gewinne'), el('p', { class: 'hell' }, offen + ' noch zu gewinnen'), s.preise.map(preisZeile), el('div', { style: 'margin-top:12px' }, b('Gewinn hinzufügen', 'gold voll', () => preisFenster()))),
-    el('div', { class: 'karte' }, el('h2', {}, 'Gewinnerliste'), s.gew.length > 3 && el('input', { type: 'search', placeholder: 'Code, Nummer oder Name suchen', 'aria-label': 'Gewinner suchen', value: suche, oninput: (e) => { suche = e.target.value; zeig(); } }), liste));
+    el('div', { class: 'breitbild' }, el('div', { class: 'karte' }, el('h2', {}, 'Gewinne'), el('p', { class: 'hell' }, offen + ' noch zu gewinnen'), s.preise.map(preisZeile), el('div', { style: 'margin-top:12px' }, b('Gewinn hinzufügen', 'gold voll', () => preisFenster()))),
+    el('div', { class: 'karte' }, el('h2', {}, 'Gewinnerliste'), s.gew.length > 3 && el('input', { type: 'search', placeholder: 'Code, Nummer oder Name suchen', 'aria-label': 'Gewinner suchen', value: suche, oninput: (e) => { suche = e.target.value; zeig(); } }), liste)));
   zeig();
 }
 function preisZeile(p) {
@@ -195,11 +195,11 @@ const wahlC = (k, l) => el('div', { class: 'wahl2' }, l.map(([v, t]) => el('butt
 let offen = false;
 function mehr() {
   const c = s.cfg, zahlen = (l) => form(async (f) => { const n = {}; l.forEach(([k]) => { n[k] = zahl(f[k].value); }); await api('einstellungen', { cfg: n, key: s.key }); document.activeElement.blur(); zeichnen(); meldung('Gespeichert'); }, el('div', { class: 'reihe' }, l.map(([k, t]) => feld(t, k, { inputmode: 'decimal', value: komma(c[k]) })), ok('Speichern')));
-  const druck = (t, d) => el('a', { class: 'b', href: '../druck/' + d, target: '_blank', rel: 'noopener' }, t), tnBox = el('div', { id: 'tn' });
-  setz(inhalt,
+  const druck = (t, d) => el('a', { class: 'b', href: '../druck/' + d + '?v=3', target: '_blank', rel: 'noopener' }, t), tnBox = el('div', { id: 'tn' });
+  setz(inhalt, el('div', { class: 'breitbild' },
     el('div', { class: 'karte' }, el('h2', {}, 'Wie lange dauert eine Runde?'), zahlen([['dauer', 'Minuten']]), el('p', { class: 'hell', style: 'margin:8px 0 6px' }, 'Gilt ab der nächsten Runde oder wenn du den Timer zurücksetzt.'), sch('Nächste Runde startet von allein', 'auto')),
     el('div', { class: 'karte' }, sch('Gewinnspiel an', 'gewinnspiel'), sch('Gäste dürfen ihren Namen eintragen', 'namen'), sch('Ton auf der Leinwand', 'sound')),
-    el('div', { class: 'karte' }, el('h2', {}, 'Drucken'), el('div', { class: 'knoepfe', style: 'margin:0' }, druck('Plakat A4', 'Plakat-A4.pdf'), druck('Plakat A3', 'Plakat-A3.pdf'), druck('Flyer A5', 'Flyer-A5.pdf'), druck('Tischaufsteller', 'Tischaufsteller-A4.pdf'), druck('QR-Code', 'QR-Code-Zeitreise.pdf'))),
+    el('div', { class: 'karte' }, el('h2', {}, 'Drucken'), el('div', { class: 'knoepfe', style: 'margin:0' }, druck('Plakat A4', 'Plakat-A4.pdf'), druck('Plakat A3', 'Plakat-A3.pdf'), druck('Flyer A5', 'Flyer-A5.pdf'), druck('Tischaufsteller', 'Tischaufsteller-A4.pdf'), druck('QR-Code', 'QR-Code-Zeitreise.pdf')))),
     el('details', { open: offen, ontoggle: (e) => { offen = e.target.open; } }, el('summary', {}, 'Weitere Einstellungen'),
       el('div', { class: 'karte' }, el('h2', {}, 'Anzeige'), sch('Name des Gewinners auf der Leinwand zeigen', 'nameZeigen'), sch('Zwischenstand auf dem Handy zeigen', 'ergebnisse'), sch('Stimmenanzahl zeigen', 'stimmenzahl'), sch('Hintergrund bewegt sich', 'animation'), el('div', { style: 'height:12px' }), zahlen([['siegDauer', 'Siegeranzeige (Sekunden)'], ['gewinnDauer', 'Gewinneranzeige (Sekunden)'], ['stichDauer', 'Stichwahl (Minuten)']])),
       el('div', { class: 'karte' }, el('h2', {}, 'Gewinnspiel'), sch('Jeder kann nur einmal gewinnen', 'ausschluss'), el('h3', {}, 'Automatische Verlosung zählt'), wahlC('zaehlung', [['gesamt', 'Alle Stimmen des Abends'], ['runde', 'Stimmen der Runde']]), el('h3', {}, 'Ausgelost wird unter'), wahlC('kreis', [['alle', 'Allen Teilnehmern'], ['runde', 'Teilnehmern der Runde']]),
