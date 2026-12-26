@@ -81,7 +81,7 @@ function restText() { const r = s.r; return r.phase === 'laeuft' ? ZR.zeit(r.end
 function balken(v, wer) { const p = ZR.prozente(v, wer); return W.map((w) => el('div', { class: 'bal j' + w }, el('span', {}, ZR.NAME[w]), el('i', { style: '--b:' + p[w] + '%' }), el('b', {}, p[w] + ' % · ' + v[w]))); }
 function taste(t, klasse, fn, aus) { return el('button', { type: 'button', class: klasse, disabled: !!aus, onclick: fn }, t); }
 function steuern() {
-  const r = s.r, ph = r.phase, lauf = ph === 'laeuft', an = lauf || ph === 'pause', c = s.cfg;
+  const r = s.r, ph = r.phase, lauf = ph === 'laeuft', an = lauf || ph === 'pause', c = s.cfg, da = c.gewinnspiel ? s.preise.filter((p) => p.aktiv && p.weg < p.anzahl) : [];
   const titel = ph === 'sieg' && r.sieger ? ZR.NAME[r.sieger] + ' gewinnen!' : ph === 'gleichstand' ? 'Gleichstand!' : ph === 'pause' ? 'Pause' : lauf ? (r.stich ? 'Stichwahl läuft' : 'Runde ' + r.nr + ' läuft') : ph === 'sieg' ? 'Keine Stimmen' : ph === 'ende' ? 'Runde ' + r.nr + ' ist vorbei' : 'Noch nicht gestartet';
   setz(inhalt,
     el('div', { id: 'netz', class: 'karte achtung', hidden: true }, 'Keine Verbindung – die Anzeige hier ist nicht aktuell.'),
@@ -91,30 +91,28 @@ function steuern() {
         : el('div', { class: 'tasten' },
           !an && taste('Abstimmung starten', 'gr breit', mach('starten', {}, 'Die Abstimmung läuft')),
           ph === 'pause' && taste('Weiter geht’s', 'gr breit', mach('fortsetzen', {}, 'Es geht weiter')),
-          lauf && taste('Jetzt beenden und Sieger zeigen', 'pi breit klein', () => fragen('Abstimmung jetzt beenden?', 'Der Sieger erscheint sofort auf der Leinwand.' + (c.auto ? ' Danach startet von allein die nächste Runde.' : ''), 'Ja, Sieger zeigen', () => api('beenden', { key: s.key }))),
-          an && taste('Timer zurück\u00adsetzen', '', mach('restzeit', { minuten: r.stich ? c.stichDauer : c.dauer }, 'Der Timer läuft wieder von vorn')),
-          lauf && taste('Pause', '', mach('pausieren', {}, 'Pausiert'))))), el('div', { class: 'sp' },
-    el('div', { class: 'tasten losen', style: 'margin-bottom:14px' }, c.gewinnspiel && taste('Gewinner auslosen', 'gold', auslosen), taste('Gewinner eintragen', 'gold' + (c.gewinnspiel ? '' : ' breit'), eintragen)),
+          an && taste('Beenden und Sieger zeigen', 'pi', () => fragen('Abstimmung jetzt beenden?', 'Der Sieger erscheint sofort auf der Leinwand.' + (c.auto ? ' Danach startet von allein die nächste Runde.' : ''), 'Ja, Sieger zeigen', () => api('beenden', { key: s.key }))),
+          (an || (ph === 'sieg' && c.auto)) && taste(an ? 'Nur beenden' : 'Keine neue Runde starten', an ? 'or' : 'or breit klein', () => fragen(an ? 'Nur beenden?' : 'Keine neue Runde?', an ? 'Die Abstimmung ist sofort vorbei. Es gibt keine Siegeranzeige und keine neue Runde, bis du wieder startest.' : 'Es geht erst weiter, wenn du wieder startest.', an ? 'Ja, nur beenden' : 'Ja, stoppen', () => api('stoppen', { key: s.key }), 'Beendet')),
+          an && taste('Timer zurücksetzen', ph === 'pause' ? 'breit klein' : '', mach('restzeit', { minuten: r.stich ? c.stichDauer : c.dauer }, 'Der Timer läuft wieder von vorn')),
+          lauf && taste('Pause', '', mach('pausieren', {}, 'Pausiert')))),
+    el('div', { class: 'tasten', style: 'margin-bottom:14px' }, el('a', { class: 'bl', href: LEINWAND, target: '_blank', rel: 'noopener' }, 'Leinwand öffnen'), el('button', { type: 'button', class: 'li', onclick: qr }, 'QR-Code'))), el('div', { class: 'sp' },
+    el('div', { class: 'karte' }, el('h2', {}, 'Gewinn verlosen'), c.gewinnspiel && el('p', { class: 'hell', style: 'margin-bottom:10px' }, da.length ? 'Einfach antippen – die Verlosung startet sofort.' : s.preise.length ? 'Alle Gewinne sind weg.' : 'Trag deine Gewinne ein. Dann musst du sie hier nur noch antippen.'),
+      el('div', { class: 'tasten losen' }, da.map((p) => el('button', { type: 'button', class: 'gold', onclick: (e) => losen(e.currentTarget, p) }, el('span', {}, p.name, el('small', {}, 'noch ' + (p.anzahl - p.weg)))))),
+      el('div', { class: 'knoepfe' }, b('Gewinn hinzufügen', '', () => preisFenster()), b('Gewinner eintragen', '', eintragen))),
     el('div', { class: 'karte' }, el('h2', {}, 'Welche Musik läuft gerade?'),
       el('div', { class: 'wahl2', style: 'margin:0' }, el('button', { type: 'button', style: 'flex-basis:100%', class: s.musik ? '' : 'an', onclick: mach('musik', { wahl: '' }, 'Der Sieger der Abstimmung bestimmt') }, 'Der Sieger der Abstimmung' + (!s.musik && s.laeuft ? ' (' + ZR.NAME[s.laeuft] + ')' : '')), W.map((w) => el('button', { type: 'button', style: 'min-width:80px', class: s.musik === w ? 'an' : '', onclick: mach('musik', { wahl: w }, 'Die Leinwand zeigt jetzt: ' + ZR.NAME[w]) }, ZR.NAME[w])))),
-    el('div', { class: 'tasten', style: 'margin-bottom:14px' }, el('a', { class: 'bl', href: LEINWAND, target: '_blank', rel: 'noopener' }, 'Leinwand öffnen'), el('button', { type: 'button', class: 'li', onclick: qr }, 'QR-Code'),
-      taste('Alles auf Null', 'ro breit klein', () => fragen('Alles auf Null setzen?', 'Alle Stimmen, Teilnehmer und Gewinner werden gelöscht. Deine eingetragenen Gewinne und Einstellungen bleiben.', 'Ja, alles auf Null', () => api('allesZuruecksetzen', { key: s.key }), 'Alles steht auf Null'))))));
+    el('div', { class: 'tasten', style: 'margin-bottom:14px' }, taste('Alles auf Null', 'ro breit klein', () => fragen('Alles auf Null setzen?', 'Alle Stimmen, Teilnehmer und Gewinner werden gelöscht. Deine eingetragenen Gewinne und Einstellungen bleiben.', 'Ja, alles auf Null', () => api('allesZuruecksetzen', { key: s.key }), 'Alles steht auf Null'))))));
 }
 function qr() {
   auf(el('h2', {}, 'QR-Code für die Gäste'), el('img', { class: 'qrgross', src: '../bild/qr.svg?v=2', alt: 'QR-Code' }), el('p', { style: 'text-align:center;overflow-wrap:anywhere' }, GAST), el('p', { class: 'hell' }, 'Dieser Code bleibt immer gleich – du kannst ihn schon drucken.'),
     el('div', { class: 'knoepfe' }, el('a', { class: 'b weiss', href: '../druck/QR-Code-Zeitreise.png', download: true }, 'Als Bild'), el('a', { class: 'b weiss', href: '../druck/QR-Code-Zeitreise.pdf', target: '_blank' }, 'Als PDF'), schliessen('Schließen')));
 }
-let zuletzt = null, kreis = null;
-function auslosen() {
-  const l = s.preise.filter((p) => p.aktiv && p.weg < p.anzahl);
-  if (!l.length) { auf(el('h2', {}, 'Noch kein Gewinn da'), el('p', {}, 'Trag zuerst einen Gewinn ein.'), el('div', { class: 'knoepfe' }, b('Gewinn eintragen', 'gold', () => { zu(); ansicht = 'gewinne'; zeichnen(); preisFenster(); }), schliessen())); return; }
-  if (!l.some((p) => p.id === zuletzt)) zuletzt = (l.find((p) => p.art === 'manuell') || l[0]).id; kreis = kreis || s.cfg.kreis;
-  const n = s.topf[kreis];
-  auf(el('h2', {}, 'Gewinner auslosen'), el('h3', {}, 'Was wird verlost?'), el('div', { class: 'wahl2' }, l.map((p) => el('button', { type: 'button', class: p.id === zuletzt ? 'an' : '', onclick: () => { zuletzt = p.id; auslosen(); } }, p.name + ' (noch ' + (p.anzahl - p.weg) + ')'))),
-    el('h3', {}, 'Wer kann gewinnen?'), el('div', { class: 'wahl2' }, [['runde', 'Teilnehmer dieser Runde'], ['alle', 'Alle Teilnehmer des Abends']].map(([k, t]) => el('button', { type: 'button', class: kreis === k ? 'an' : '', onclick: () => { kreis = k; auslosen(); } }, t + ' (' + s.topf[k] + ')'))),
-    el('div', { class: 'tasten' }, taste('Gewinner auslosen', 'gold breit', (e) => tun(e.currentTarget, async () => { const d = await api('auslosen', { preis: zuletzt, kreis, key: s.key }); zu(); zeichnen(); meldung('Die Show läuft! Gewinner: Nr. ' + ZR.nummer(d.gewinner.nr) + (d.gewinner.name ? ' – ' + d.gewinner.name : ''), true); }), !n)), !n && el('p', { style: 'margin-top:10px' }, 'In diesem Kreis kann gerade niemand gewinnen.'), el('div', { class: 'knoepfe' }, schliessen()));
+// Antippen = sofort verlosen; nur wenn schon eine Verlosung läuft, wird nachgefragt
+function losen(knopf, p) {
+  const los = async () => { const d = await api('auslosen', { preis: p.id, kreis: s.cfg.kreis, key: s.key }); zu(); zeichnen(); meldung('Die Show läuft! Gewinner: Nr. ' + ZR.nummer(d.gewinner.nr) + (d.gewinner.name ? ' – ' + d.gewinner.name : ''), true); };
+  if (!s.shows.length) { tun(knopf, los); return; }
+  auf(el('h2', {}, 'Es läuft gerade schon eine Verlosung'), el('p', {}, '„' + p.name + '“ gleich danach verlosen?'), el('div', { class: 'knoepfe' }, b('Ja, danach verlosen', 'gold', (e) => tun(e.currentTarget, los)), schliessen()));
 }
-
 // Gewinner selbst bestimmen
 function eintragen() {
   const l = s.preise.filter((p) => p.weg < p.anzahl), box = el('div', { class: 'wahl2' }), frei = feld('Was gibt es?', 'text', { maxlength: 60, placeholder: 'z. B. Getränkegutschein' }); let wahl = l.length ? l[0].id : 0;
@@ -154,6 +152,7 @@ async function verkleinern(datei) {
   for (let q = 0.85; ; q -= 0.12) { const d = c.toDataURL('image/jpeg', q); if (d.length < 280000 || q < 0.3) return d; }
 }
 function preisFenster(p) {
+  let nochEiner = false;
   const w = p ? { ...p } : { name: '', text: '', anzahl: 1, art: 'manuell', variante: 'zufall', schwellen: [], aktiv: true }; let foto; // undefined = unverändert
   const vorschau = el('img', { alt: '', hidden: true, style: 'max-height:150px;max-width:100%;border-radius:12px;display:block;margin-bottom:8px' }); if (w.foto) ZR.foto(w.foto).then((d) => { if (d && foto === undefined) { vorschau.src = d; vorschau.hidden = false; } });
   const datei = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: (e) => { const x = e.target.files[0]; if (x) tun(null, async () => { foto = await verkleinern(x); vorschau.src = foto; vorschau.hidden = false; }); } });
@@ -164,10 +163,10 @@ function preisFenster(p) {
   const zeig = () => { wahl(artBox, [['manuell', 'Von Hand auslosen'], ['auto', 'Automatisch']], 'art'); wahl(varBox, [['zufall', 'Zufallsauslosung'], ['direkt', 'Direktgewinn']], 'variante'); autoBox.hidden = w.art !== 'auto'; autoBox.querySelector('#varT').textContent = w.variante === 'direkt' ? 'Wer genau diese Stimme abgibt, gewinnt.' : 'Ist die Stimmenzahl erreicht, wird ein Teilnehmer ausgelost.'; };
   auf(el('h2', {}, p ? 'Gewinn bearbeiten' : 'Neuer Gewinn'), form(async (f) => {
     const l = sch.value.split(/[^0-9]+/).filter(Boolean).map(Number), anz = zahl(f.anzahl.value); if (w.art === 'auto' && l.length > anz) throw new Error('Du hast ' + l.length + ' Stimmenzahlen, aber nur ' + anz + ' Stück. Bitte die Anzahl erhöhen.');
-    await api('preisSpeichern', { preis: { id: w.id, name: f.pname.value, text: f.text.value, anzahl: anz, art: w.art, variante: w.variante, schwellen: l, aktiv: w.aktiv, foto }, key: s.key }); zu(); zeichnen(); meldung('Gespeichert');
+    await api('preisSpeichern', { preis: { id: w.id, name: f.pname.value, text: f.text.value, anzahl: anz, art: w.art, variante: w.variante, schwellen: l, aktiv: w.aktiv, foto }, key: s.key }); zu(); zeichnen(); meldung('Gespeichert'); if (nochEiner) preisFenster();
   }, feld('Bezeichnung', 'pname', { value: w.name, maxlength: 60, placeholder: 'z. B. Getränkegutschein' }), feld('Beschreibung (freiwillig)', 'text', { value: w.text, maxlength: 140 }), feld('Wie viele gibt es davon?', 'anzahl', { value: w.anzahl, inputmode: 'numeric' }),
   el('h3', {}, 'Foto (freiwillig)'), vorschau, datei, el('div', { class: 'wahl2' }, el('button', { type: 'button', onclick: () => datei.click() }, 'Foto wählen'), el('button', { type: 'button', onclick: () => { foto = ''; vorschau.hidden = true; } }, 'Ohne Foto')), el('h3', {}, 'Auslosung'), artBox, autoBox,
-  el('div', { class: 'knoepfe' }, ok('Speichern', 'gold'), schliessen()), p && el('div', { class: 'knoepfe' }, b('Gewinn entfernen', 'rot', () => fragen('„' + p.name + '“ entfernen?', 'Bereits ausgeloste Gewinner bleiben in der Gewinnerliste.', 'Ja, entfernen', () => api('preisLoeschen', { id: p.id, key: s.key }), 'Entfernt')))));
+  el('div', { class: 'knoepfe' }, el('button', { type: 'submit', class: 'b gold', onclick: () => { nochEiner = false; } }, 'Speichern'), !p && b('Speichern und nächster', 'weiss', (e) => { nochEiner = true; e.currentTarget.form.requestSubmit(); }), schliessen()), p && el('div', { class: 'knoepfe' }, b('Gewinn entfernen', 'rot', () => fragen('„' + p.name + '“ entfernen?', 'Bereits ausgeloste Gewinner bleiben in der Gewinnerliste.', 'Ja, entfernen', () => api('preisLoeschen', { id: p.id, key: s.key }), 'Entfernt')))));
   zeig();
 }
 

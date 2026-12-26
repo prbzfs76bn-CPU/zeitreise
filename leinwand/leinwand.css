@@ -125,7 +125,7 @@ aside::before{content:"";position:absolute;inset:-.7rem;border-radius:3.5rem;pad
 #rText{text-align:center;font-weight:800;font-size:3rem;text-shadow:0 0 1rem #000,0 0 2rem #000}
 body.maus #regie{opacity:1;pointer-events:auto}
 #spielt{width:100%;margin-top:auto;padding:.7rem 1.6rem;border-radius:1.6rem;background:rgba(255,255,255,.11);display:flex;align-items:center;justify-content:space-between}
-#spielt span{font-weight:800;font-size:2.9rem;text-transform:uppercase;white-space:nowrap}#spielt img{height:7.4rem;max-width:20rem;object-fit:contain}
+#spielt span{font-weight:800;font-size:2.9rem;text-transform:uppercase;white-space:nowrap}#spielt img{height:7.4rem;max-width:17.4rem;object-fit:contain}
 #spielt:not([hidden])+.zahlen{margin-top:1.4rem}
 body.ruhig .szene *,body.ruhig .szene *::before,body.ruhig .szene *::after{animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important}
 body.ruhig .strahler,body.ruhig .punkte,body.ruhig .fuellung::after{display:none}

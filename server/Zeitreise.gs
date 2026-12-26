@@ -309,6 +309,16 @@ const AKTION = {
   pausieren(s) { runde_(s, 'laeuft'); s.r.rest = Math.max(1000, s.r.ende - Date.now()); s.r.phase = 'pause'; },
   fortsetzen(s) { runde_(s, 'pause'); s.r.ende = Date.now() + s.r.rest; s.r.rest = 0; s.r.phase = 'laeuft'; },
   beenden(s) { runde_(s, 'laeuft', 'pause'); beendeRunde_(s, Date.now()); },
+  // Nur beenden: Ergebnis bleibt stehen, keine Siegeranzeige, keine neue Runde von allein
+  stoppen(s) {
+    runde_(s, 'laeuft', 'pause', 'sieg'); const r = s.r, jetzt = Date.now(), n = summe_(r.v);
+    if (r.phase !== 'sieg') {
+      r.ende = jetzt; r.rest = 0;
+      if (!n) r.leer = true;
+      else { const max = Math.max.apply(null, WAHL.map((w) => r.v[w])), vorn = WAHL.filter((w) => r.v[w] === max); s.hist.push({ id: r.id, nr: r.nr, start: r.start, ende: jetzt, v: r.v, stimmen: n, sieger: vorn.length === 1 ? vorn[0] : null, stich: !!r.stich }); }
+    }
+    r.phase = 'ende';
+  },
   neueRunde(s) {
     if (s.r.phase === 'gleichstand') throw fehler_(409, 'Bitte zuerst den Gleichstand entscheiden.');
     if (s.r.phase === 'laeuft' || s.r.phase === 'pause') { beendeRunde_(s, Date.now()); if (s.r.phase === 'gleichstand') return; }

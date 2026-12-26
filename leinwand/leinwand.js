@@ -35,6 +35,7 @@ function uhr(t) {
   else if (r.phase === 'pause') { titel = 'Pause – noch'; text = ZR.zeit(r.rest); klasse = text.length > 5 ? 'lang' : ''; }
   else if (r.phase === 'gleichstand') { titel = 'Runde ' + r.nr; text = 'Gleichstand!'; klasse = 'wort eng'; }
   else if (r.phase === 'sieg') text = 'Gleich weiter';
+  else if (r.phase === 'ende') text = 'Beendet';
   else text = 'Gleich geht’s los';
   $('uhrtitel').textContent = titel; if (u.textContent !== text) u.textContent = text; u.className = klasse;
   if (klasse.startsWith('wort')) u.style.fontSize = text.length > 13 ? '3.7rem' : text.length > 10 ? '4.4rem' : ''; else u.style.fontSize = '';
