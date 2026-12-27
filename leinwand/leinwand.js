@@ -52,11 +52,21 @@ function siegZeigen(t) {
   const r = p.r, k = 'sieg' + r.id; zeige('sieg');
   if (schluessel !== k) {
     schluessel = k; const w = r.sieger, s = $('sieg');
-    s.className = 'szene j' + w; $('siegGrund').src = '../bild/sieg-' + w + '.jpg'; $('siegMarke').src = '../bild/marke-' + w + '.webp'; $('siegMarke').alt = MARKE[w];
+    $('siegMarke').hidden = false; s.querySelector('.s1').textContent = 'Die'; s.querySelector('.s2').textContent = 'haben gewonnen!'; s.className = 'szene j' + w; $('siegGrund').src = '../bild/sieg-' + w + '.jpg'; $('siegMarke').src = '../bild/marke-' + w + '.webp'; $('siegMarke').alt = MARKE[w];
     $('siegProzent').textContent = ZR.prozente(r.v, r.stich || W)[w] + ' %';
     fx.start('konfetti', Math.min(60000, r.siegBis - t), { 80: ['#ff2d95', '#ffb02e', '#29e7ff', '#fff27a', '#fff'], 90: ['#9d4dff', '#c6ff3d', '#19e3d2', '#ff7ac8', '#fff'], '00': ['#1fa8ff', '#fff', '#a9e2ff', '#cfd9ea', '#ffd23e'] }[w]); ton('fanfare');
   }
-  $('siegDanach').textContent = p.cfg.auto ? 'Nächste Runde in ' + ZR.zeit(r.siegBis - t) : 'Die Musik bestimmt ihr – gleich geht es weiter!';
+  const los = p.shows.find((x) => x.runde && x.ab > t);
+  $('siegDanach').textContent = los ? 'Bleibt dran: Gleich losen wir einen Gewinner aus!' : p.cfg.auto ? 'Nächste Runde in ' + ZR.zeit(r.siegBis - t) : 'Die Musik bestimmt ihr – gleich geht es weiter!';
+}
+// Runde ohne eine einzige Stimme: Das bisherige Jahrzehnt läuft weiter
+function leerZeigen(t) {
+  const k = 'leer' + p.r.id, w = p.musik, s = $('sieg'); zeige('sieg');
+  if (schluessel !== k) {
+    schluessel = k; s.className = 'szene leer j' + (w || '90'); $('siegGrund').src = '../bild/sieg-' + (w || '90') + '.jpg'; $('siegMarke').hidden = !w; if (w) { $('siegMarke').src = '../bild/marke-' + w + '.webp'; $('siegMarke').alt = MARKE[w]; }
+    s.querySelector('.s1').textContent = w ? 'Keiner hat abgestimmt! Die' : 'Keiner hat abgestimmt!'; s.querySelector('.s2').textContent = w ? 'laufen weiter!' : 'Neue Runde, neue Chance!'; $('siegProzent').textContent = ''; fx.stop && fx.stop();
+  }
+  $('siegDanach').textContent = p.cfg.auto ? 'Nächste Runde in ' + ZR.zeit(p.r.siegBis - t) : '';
 }
 let letzterTon = '';
 const einmal = (k, art) => { if (letzterTon !== k) { letzterTon = k; ton(art); } };
@@ -67,14 +77,14 @@ function gewinnZeigen(x, t) {
   const k = x.id + teil;
   if (schluessel !== k) {
     schluessel = k; i.replaceChildren(); g.className = 'szene' + (teil === 'walzen' || teil[0] === 'z' ? ' spannung' : '');
-    if (teil === 'ansage') { i.append(el('p', 'g1', 'Gewinnspiel'), el('p', 'g2', 'Handys raus – jetzt wird’s spannend!')); einmal(k, 'rauschen'); ZR.foto(x.foto); }
+    if (teil === 'ansage') { i.append(el('p', 'g1', x.runde ? 'Rundengewinn' : 'Gewinnspiel'), el('p', 'g2', x.runde ? 'Einer von euch gewinnt jetzt!' : 'Handys raus – jetzt wird’s spannend!')); einmal(k, 'rauschen'); ZR.foto(x.foto); }
     else if (teil === 'preis') { bild(i, x); i.append(el('p', 'g2', 'Zu gewinnen gibt es'), el('p', 'gpreis', x.preis)); einmal(k, 'rauschen'); }
     else if (teil === 'walzen') {
       const w = el('div', 'walzen' + (x.max > 999 || x.nr > 999 ? ' viele' : '')), n = x.nr ? ZR.nummer(x.nr) : '???';
       [...n].forEach(() => w.append(el('b'))); i.append(el('p', 'g2', x.direkt ? 'Wer hat die Glücksstimme abgegeben?' : 'Wer ist es?'), w); w.dataset.n = n; einmal(k, 'trommel');
     } else if (teil[0] === 'z') { i.append(el('p', 'gzahl', teil.slice(1))); einmal(k, 'tick'); }
     else {
-      i.append(el('p', 'r1', 'Wir haben einen Gewinner!'), el('p', 'r2', 'Herzlichen Glückwunsch!'));
+      i.append(el('p', 'r1', x.runde ? 'Gewinner der Runde ' + x.runde + '!' : 'Wir haben einen Gewinner!'), el('p', 'r2', 'Herzlichen Glückwunsch!'));
       const nr = el('p', 'rnr'); if (x.nr) { if (x.name) { nr.append(el('small', '', 'Teilnehmer Nr. ' + ZR.nummer(x.nr)), x.name); if (x.name.length > 14) nr.style.fontSize = '8.4rem'; } else nr.append('Teilnehmer Nr. ' + ZR.nummer(x.nr)); } else { nr.append(x.name); if (x.name.length > 16) nr.style.fontSize = '9rem'; }
       const text = el('div'); text.append(nr, el('p', 'rt', 'Du hast gewonnen:'), el('p', 'gpreis', x.preis)); if (x.preis.length > 26) text.lastChild.style.fontSize = '5.6rem';
       if (x.text) text.append(el('p', 'rt', x.text));
@@ -159,6 +169,7 @@ function takt() {
   const t = ZR.jetzt(), x = p.shows.find((y) => y.ab <= t && y.bis > t), r = p.r;
   if (x) gewinnZeigen(x, t);
   else if (r.phase === 'sieg' && r.sieger && t >= r.siegAb && t < r.siegBis) siegZeigen(t);
+  else if (r.phase === 'sieg' && !r.sieger && t >= r.siegAb && t < r.siegBis) leerZeigen(t);
   else { schluessel = ''; zeige('abstimmung'); uhr(t); endspurt(t, werbung(t)); }
 }
 setInterval(takt, 90);

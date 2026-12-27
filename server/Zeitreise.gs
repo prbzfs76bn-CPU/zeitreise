@@ -126,7 +126,7 @@ function oeffentlich_(s) {
     r: { id: r.id, nr: r.nr, phase: r.phase, start: r.start, ende: r.ende, rest: r.rest, v: r.v, stich: r.stich, sieger: r.sieger, siegAb: r.siegAb, siegBis: r.siegBis },
     letzter: s.hist.length ? { nr: s.hist[s.hist.length - 1].nr, sieger: s.hist[s.hist.length - 1].sieger } : null,
     naechste: s.cfg.gewinnspiel && n ? n.fehlen : 0, gewinnspiel: s.cfg.gewinnspiel && s.preise.some((p) => p.aktiv && p.weg < p.anzahl),
-    shows: s.shows.filter((x) => x.bis > jetzt - 1000).map((x) => { const g = s.gew.find((y) => y.id === x.gid); return g ? { id: x.id, ab: x.ab, auf: x.auf, bis: x.bis, nr: g.nr, name: s.cfg.nameZeigen || !g.nr ? g.name : '', preis: g.preis, text: g.text, foto: g.foto, direkt: g.weg === 'direkt', max: s.teiln } : null; }).filter(Boolean),
+    shows: s.shows.filter((x) => x.bis > jetzt - 1000).map((x) => { const g = s.gew.find((y) => y.id === x.gid); return g ? { id: x.id, ab: x.ab, auf: x.auf, bis: x.bis, nr: g.nr, name: s.cfg.nameZeigen || !g.nr ? g.name : '', preis: g.preis, text: g.text, foto: g.foto, direkt: g.weg === 'direkt', runde: g.weg === 'runde' ? g.runde : 0, max: s.teiln } : null; }).filter(Boolean),
     // Wer gewonnen hat, erkennt das eigene Handy an der Nummer – den Code bekommt nur das richtige Gerät (Weg „ich“)
     gewonnen: s.gew.filter((g) => !g.abgeholt && g.nr).slice(-150).map((g) => [g.nr, g.id, g.auf]),
     takt: Math.min(25, 8 + Math.floor(r.nrs.length / 18)) };
@@ -216,7 +216,7 @@ const showEnde_ = (s) => s.shows.reduce((m, x) => Math.max(m, x.bis), 0);
 function beendeRunde_(s, zeit) {
   const r = s.r, n = summe_(r.v);
   r.ende = zeit; r.rest = 0;
-  if (!n) { r.phase = 'sieg'; r.leer = true; r.siegAb = zeit; r.siegBis = zeit + 8000; return; } // keine Stimmen: gleiche Rundennummer noch einmal
+  if (!n) { r.phase = 'sieg'; r.leer = true; r.siegAb = zeit; r.siegBis = zeit + 10000; return; } // keine Stimmen: gleiche Rundennummer noch einmal
   const max = Math.max.apply(null, WAHL.map((w) => r.v[w])), vorn = WAHL.filter((w) => r.v[w] === max);
   s.hist.push({ id: r.id, nr: r.nr, start: r.start, ende: zeit, v: r.v, stimmen: n, sieger: vorn.length === 1 ? vorn[0] : null, stich: !!r.stich });
   if (vorn.length > 1) { r.phase = 'gleichstand'; r.gleich = vorn; return; }
@@ -226,6 +226,19 @@ function sieger_(s, w, zeit) {
   const r = s.r, h = s.hist[s.hist.length - 1];
   s.musik = ''; r.phase = 'sieg'; r.sieger = w; r.siegAb = Math.max(zeit, showEnde_(s)); r.siegBis = r.siegAb + s.cfg.siegDauer * 1000;
   if (h) h.sieger = w;
+  rundenlos_(s);
+}
+// Nach dem Sieger-Jahrzehnt: eine Person aus dieser Runde auslosen, danach erst beginnt die nächste Runde
+const rundenPreis_ = (s) => s.preise.find((p) => p.aktiv && p.art === 'manuell' && p.weg < p.anzahl);
+function rundenlos_(s) {
+  s.losHinweis = '';
+  if (s.cfg.rundenlos === false || !s.cfg.gewinnspiel) return;
+  const p = rundenPreis_(s), t = topf_(s, 'runde');
+  if (!p) { s.losHinweis = 'In Runde ' + s.r.nr + ' wurde niemand ausgelost: Es ist kein Gewinn mehr übrig.'; return; }
+  if (!t.length) { s.losHinweis = 'In Runde ' + s.r.nr + ' wurde niemand ausgelost: Alle, die abgestimmt haben, haben schon einmal gewonnen.'; return; }
+  const nr = t[zufall_(t.length)];
+  gewinn_(s, p, nr, nameVon_(geraete_(s), nr), 'runde', 0, s.r.siegBis);
+  s.r.siegBis = showEnde_(s);
 }
 function weiter_(s, jetzt) {
   s.shows = s.shows.filter((x) => x.bis > jetzt - 60000);
@@ -258,10 +271,10 @@ function schwellen_(s, nr, g) {
 // Schwellen, die beim Anlegen oder Einschalten schon überschritten sind, lösen nicht nachträglich aus
 function verpasste_(s) { const z = zaehler_(s); offeneSchwellen_(s).forEach(({ p, n }) => { if (n <= z) s.erledigt[p.id + '@' + n] = 'verpasst'; }); }
 function nameVon_(g, nr) { const k = Object.keys(g).find((x) => g[x][0] === nr); return k ? g[k][1] : ''; }
-function gewinn_(s, p, nr, name, weg, schwelle) {
+function gewinn_(s, p, nr, name, weg, schwelle, fruehestens) {
   const abc = 'ACDEFGHJKLMNPQRTUVWXY34679'; let code;
   do { code = ''; for (let i = 0; i < 5; i++) code += abc[zufall_(abc.length)]; } while (s.gew.some((x) => x.code === code));
-  const jetzt = Date.now(), ab = Math.max(jetzt + 500, showEnde_(s) + 1500), id = s.gew.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+  const jetzt = Date.now(), ab = Math.max(jetzt + 500, showEnde_(s) + 1500, fruehestens || 0), id = s.gew.reduce((m, x) => Math.max(m, x.id), 0) + 1;
   if (p.id) p.weg++;
   const gw = { id, pid: p.id || 0, preis: p.name, text: p.text || '', foto: p.foto || '', nr, name: name || '', zeit: jetzt, code, weg, schwelle: schwelle || 0, abgeholt: 0, auf: ab + VORLAUF, runde: s.r.nr };
   s.gew.push(gw);
@@ -300,7 +313,7 @@ function verwaltung_(s) {
   const r = s.r, h = Object.assign({}, r); delete h.nrs; h.teilnehmer = r.nrs.length;
   return { id: s.id, key: s.key, name: s.name, datum: s.datum, cfg: s.cfg, musik: s.musik || '', laeuft: laeuft_(s), r: h, teiln: s.teiln, ges: s.ges, hist: s.hist, preise: s.preise, gew: s.gew,
     shows: s.shows.filter((x) => x.bis > Date.now()), erledigt: s.erledigt, naechste: naechsteSchwelle_(s), gesperrt: s.gesperrt,
-    topf: { runde: topf_(s, 'runde').length, alle: topf_(s, 'alle').length } };
+    losHinweis: s.losHinweis || '', losPreis: (rundenPreis_(s) || { name: '' }).name, topf: { runde: topf_(s, 'runde').length, alle: topf_(s, 'alle').length } };
 }
 function sichern_(s, grund) {
   anhaengen_('sicherung', [[Utilities.formatDate(new Date(), 'Europe/Berlin', 'dd.MM.yyyy HH:mm'), grund, s.name].concat(teilen_(JSON.stringify(s)))]);
@@ -345,7 +358,7 @@ const AKTION = {
   },
   einstellungen(s, b) {
     const c = s.cfg, n = b.cfg || {};
-    ['auto', 'namen', 'ergebnisse', 'stimmenzahl', 'gewinnspiel', 'ausschluss', 'nameZeigen', 'animation', 'sound', 'endspurt', 'spurtFertig', 'werbung'].forEach((k) => { if (typeof n[k] === 'boolean') c[k] = n[k]; });
+    ['auto', 'namen', 'ergebnisse', 'stimmenzahl', 'gewinnspiel', 'ausschluss', 'nameZeigen', 'animation', 'sound', 'endspurt', 'spurtFertig', 'werbung', 'rundenlos'].forEach((k) => { if (typeof n[k] === 'boolean') c[k] = n[k]; });
     if (n.dauer !== undefined) c.dauer = zahl_(n.dauer, 'Abstimmungsdauer', 0.5, 1440);
     if (n.stichDauer !== undefined) c.stichDauer = zahl_(n.stichDauer, 'Dauer der Stichwahl', 0.5, 120);
     if (n.siegDauer !== undefined) c.siegDauer = zahl_(n.siegDauer, 'Siegeranzeige', 5, 600);
@@ -410,6 +423,7 @@ const AKTION = {
     if (!x) throw fehler_(409, 'Gerade läuft keine Gewinneranzeige.');
     const frei = x.bis - jetzt;
     x.bis = jetzt; const g = s.gew.find((y) => y.id === x.gid); if (g) g.auf = Math.min(g.auf, jetzt);
+    if (s.r.phase === 'sieg' && g && g.weg === 'runde' && g.runde === s.r.nr) s.r.siegBis = Math.min(s.r.siegBis, jetzt);
     // Wartende Verlosungen rücken nach
     s.shows.filter((y) => y.ab > jetzt).forEach((y) => { y.ab -= frei; y.auf -= frei; y.bis -= frei; const h = s.gew.find((z) => z.id === y.gid); if (h && h.auf > jetzt) h.auf -= frei; });
   },

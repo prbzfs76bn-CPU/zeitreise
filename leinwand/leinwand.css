@@ -150,3 +150,4 @@ body.ruhig .strahler,body.ruhig .punkte,body.ruhig .fuellung::after{display:none
 #werbung.tanzen{animation:logoweg 3.6s ease-in-out infinite alternate!important}#werbung.tanzen>div{animation:logotanz .9s ease-in-out infinite alternate!important}
 @keyframes logorein{from{transform:scale(0)}}@keyframes logoweg{from{transform:translateX(calc(-1*var(--weg,0px)))}to{transform:translateX(var(--weg,0px))}}
 @keyframes logotanz{0%{transform:rotate(-4deg) translateY(.6rem)}50%{transform:rotate(0) translateY(-.8rem) scale(1.04)}100%{transform:rotate(4deg) translateY(.6rem)}}
+#sieg.leer .s1{font-size:7rem}#sieg.leer .siegtext{padding-top:5rem}#siegMarke[hidden]{display:none}
