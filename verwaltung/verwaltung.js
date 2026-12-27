@@ -98,7 +98,8 @@ function steuern() {
     el('div', { class: 'tasten', style: 'margin-bottom:14px' }, el('a', { class: 'bl', href: LEINWAND, target: '_blank', rel: 'noopener' }, 'Leinwand öffnen'), el('button', { type: 'button', class: 'li', onclick: qr }, 'QR-Code'),
       taste(el('span', {}, c.endspurt ? 'Endspurt ist an' : 'Endspurt ist aus', el('small', {}, spurtText(c))), 'breit klein spurt' + (c.endspurt ? ' gr' : ''), mach('einstellungen', { cfg: { endspurt: !c.endspurt } }, c.endspurt ? 'Endspurt aus' : 'Endspurt an')), el('div', { class: 'wahl2 ganz2' }, SPURTART.map(([k, t]) => el('button', { type: 'button', class: (c.spurtArt || 'abstimmung') === k ? 'an' : '', onclick: mach('einstellungen', { cfg: { spurtArt: k } }, 'Sprüche für: ' + t) }, t))),
       b('Endspurt einstellen: Zeit und Sprüche', 'voll ganz', spurtFenster))), el('div', { class: 'sp' },
-    el('div', { class: 'karte' }, el('h2', {}, 'Gewinn verlosen'), c.gewinnspiel && el('p', { class: 'hell', style: 'margin-bottom:10px' }, da.length ? 'Einfach antippen – die Verlosung startet sofort.' : s.preise.length ? 'Alle Gewinne sind weg.' : 'Trag deine Gewinne ein. Dann musst du sie hier nur noch antippen.'),
+    el('div', { class: 'karte' }, el('h2', {}, 'Gewinn verlosen'), da.length ? el('div', { class: 'wahl2 losart' }, [['zufall', 'Zufall'], ['nummer', 'Nummer eingeben']].map(([k, t]) => el('button', { type: 'button', class: losart === k ? 'an' : '', 'aria-pressed': String(losart === k), onclick: () => { losart = k; try { localStorage.setItem('zr-losart', k); } catch { /* gilt dann bis zum Neuladen */ } zeichnen(); } }, t))) : null,
+      c.gewinnspiel && el('p', { class: 'hell', style: 'margin-bottom:10px' }, da.length ? (losart === 'nummer' ? 'Gewinn antippen, dann gibst du die Gewinnernummer ein.' : 'Gewinn antippen – der Zufall bestimmt sofort den Gewinner.') : s.preise.length ? 'Alle Gewinne sind weg.' : 'Trag deine Gewinne ein. Dann musst du sie hier nur noch antippen.'),
       el('div', { class: 'tasten losen' }, da.map((p) => el('button', { type: 'button', class: 'gold', onclick: (e) => losen(e.currentTarget, p) }, el('span', {}, p.name, el('small', {}, 'noch ' + (p.anzahl - p.weg)))))),
       el('div', { class: 'knoepfe' }, b('Gewinn hinzufügen', '', () => preisFenster()), b('Gewinner eintragen', '', eintragen))),
     el('div', { class: 'karte' }, el('h2', {}, 'Welche Musik läuft gerade?'),
@@ -109,8 +110,16 @@ function qr() {
   auf(el('h2', {}, 'QR-Code für die Gäste'), el('img', { class: 'qrgross', src: '../bild/qr.svg?v=2', alt: 'QR-Code' }), el('p', { style: 'text-align:center;overflow-wrap:anywhere' }, GAST), el('p', { class: 'hell' }, 'Dieser Code bleibt immer gleich – du kannst ihn schon drucken.'),
     el('div', { class: 'knoepfe' }, el('a', { class: 'b weiss', href: '../druck/QR-Code-Zeitreise.png', download: true }, 'Als Bild'), el('a', { class: 'b weiss', href: '../druck/QR-Code-Zeitreise.pdf', target: '_blank' }, 'Als PDF'), schliessen('Schließen')));
 }
-// Antippen = sofort verlosen; nur wenn schon eine Verlosung läuft, wird nachgefragt
+// Zufall: Antippen verlost sofort (nur wenn schon eine Verlosung läuft, wird nachgefragt). Nummer: erst eingeben, dann läuft dieselbe Show
+let losart = 'zufall'; try { if (localStorage.getItem('zr-losart') === 'nummer') losart = 'nummer'; } catch { /* Zufall */ }
 function losen(knopf, p) {
+  if (losart === 'nummer') {
+    auf(el('h2', {}, p.name), form(async (f) => {
+      const nr = f.nr.value.trim(); if (!nr) throw new Error('Bitte die Gewinnernummer eingeben.');
+      const d = await api('gewinnerEintragen', { nr, name: '', preis: p.id, key: s.key }).catch((e) => { e.message = e.message.split(' Du kannst auch')[0]; throw e; }); zu(); zeichnen(); meldung('Die Show läuft! Gewinner: Nr. ' + ZR.nummer(d.gewinner.nr) + (d.gewinner.name ? ' – ' + d.gewinner.name : ''), true);
+    }, feld('Gewinnernummer', 'nr', { inputmode: 'numeric', maxlength: 6, class: 'grosszahl' }), el('p', { class: 'hell', style: 'margin-top:8px' }, (s.teiln ? 'Vergeben ' + (s.teiln === 1 ? 'ist bisher Nummer 1.' : 'sind bisher die Nummern 1 bis ' + s.teiln + '.') : 'Es hat noch niemand abgestimmt, deshalb gibt es noch keine Nummern.') + (s.shows.length ? ' Gerade läuft noch eine Verlosung, diese kommt gleich danach.' : '')), el('div', { class: 'knoepfe' }, ok('Verlosung starten', 'gold'), schliessen())));
+    return;
+  }
   const los = async () => { const d = await api('auslosen', { preis: p.id, kreis: s.cfg.kreis, key: s.key }); zu(); zeichnen(); meldung('Die Show läuft! Gewinner: Nr. ' + ZR.nummer(d.gewinner.nr) + (d.gewinner.name ? ' – ' + d.gewinner.name : ''), true); };
   if (!s.shows.length) { tun(knopf, los); return; }
   auf(el('h2', {}, 'Es läuft gerade schon eine Verlosung'), el('p', {}, '„' + p.name + '“ gleich danach verlosen?'), el('div', { class: 'knoepfe' }, b('Ja, danach verlosen', 'gold', (e) => tun(e.currentTarget, los)), schliessen()));
