@@ -96,7 +96,7 @@ function steuern() {
           an && taste('Timer zurücksetzen', ph === 'pause' ? 'breit klein' : '', mach('restzeit', { minuten: r.stich ? c.stichDauer : c.dauer }, 'Der Timer läuft wieder von vorn')),
           lauf && taste('Pause', '', mach('pausieren', {}, 'Pausiert')))),
     el('div', { class: 'tasten', style: 'margin-bottom:14px' }, el('a', { class: 'bl', href: LEINWAND, target: '_blank', rel: 'noopener' }, 'Leinwand öffnen'), el('button', { type: 'button', class: 'li', onclick: qr }, 'QR-Code'),
-      taste(el('span', {}, c.endspurt ? 'Endspurt ist an' : 'Endspurt ist aus', el('small', {}, spurtText(c))), 'breit klein spurt' + (c.endspurt ? ' gr' : ''), mach('einstellungen', { cfg: { endspurt: !c.endspurt } }, c.endspurt ? 'Endspurt aus' : 'Endspurt an')), el('div', { class: 'wahl2 ganz2' }, SPURTART.map(([k, t]) => el('button', { type: 'button', class: (c.spurtArt || 'abstimmung') === k ? 'an' : '', onclick: mach('einstellungen', { cfg: { spurtArt: k } }, 'Sprüche ' + t.toLowerCase().replace('abstimmung', 'Abstimmung').replace('gewinne', 'Gewinne')) }, t))),
+      taste(el('span', {}, c.endspurt ? 'Endspurt ist an' : 'Endspurt ist aus', el('small', {}, spurtText(c))), 'breit klein spurt' + (c.endspurt ? ' gr' : ''), mach('einstellungen', { cfg: { endspurt: !c.endspurt } }, c.endspurt ? 'Endspurt aus' : 'Endspurt an')), el('div', { class: 'wahl2 ganz2' }, SPURTART.map(([k, t]) => el('button', { type: 'button', class: (c.spurtArt || 'abstimmung') === k ? 'an' : '', onclick: mach('einstellungen', { cfg: { spurtArt: k } }, 'Sprüche für: ' + t) }, t))),
       b('Endspurt einstellen: Zeit und Sprüche', 'voll ganz', spurtFenster))), el('div', { class: 'sp' },
     el('div', { class: 'karte' }, el('h2', {}, 'Gewinn verlosen'), c.gewinnspiel && el('p', { class: 'hell', style: 'margin-bottom:10px' }, da.length ? 'Einfach antippen – die Verlosung startet sofort.' : s.preise.length ? 'Alle Gewinne sind weg.' : 'Trag deine Gewinne ein. Dann musst du sie hier nur noch antippen.'),
       el('div', { class: 'tasten losen' }, da.map((p) => el('button', { type: 'button', class: 'gold', onclick: (e) => losen(e.currentTarget, p) }, el('span', {}, p.name, el('small', {}, 'noch ' + (p.anzahl - p.weg)))))),
@@ -118,22 +118,25 @@ function losen(knopf, p) {
 // Endspurt: Anfang, Ende und eigene Sprüche
 const dauerText = (sek) => (sek % 60 === 0 && sek ? sek / 60 + (sek === 60 ? ' Minute' : ' Minuten') : sek > 60 ? komma(Math.round(sek / 6) / 10) + ' Minuten' : sek + ' Sekunden');
 const spurtText = (c) => 'Läuft ab ' + dauerText(Math.round((c.spurtAb || 3) * 60)) + ' vor Schluss' + (c.spurtBis ? ' bis ' + dauerText(c.spurtBis) + ' vorher' : '');
-const SPURTART = [['abstimmung', 'Für die Abstimmung'], ['gewinne', 'Für die Gewinne']];
+const SPURTART = [['abstimmung', 'Abstimmung'], ['gewinne', 'Gewinne'], ['beides', 'Beides']];
 function spurtFenster() {
-  const c = s.cfg, liste = el('div'), fertige = el('input', { type: 'checkbox', checked: c.spurtFertig !== false });
-  const zeile = (t) => { const z = el('div', { class: 'spruch' }, el('input', { type: 'text', maxlength: 70, value: t || '', placeholder: 'z. B. Der DJ wartet auf dich!', 'aria-label': 'Eigener Spruch', enterkeyhint: 'done' }), b('Weg', 'rot', () => { z.remove(); if (!liste.children.length) zeile(); })); liste.append(z); return z; };
-  let art = c.spurtArt || 'abstimmung'; const texte = { abstimmung: c.sprueche || [], gewinne: c.spruecheG || [] }, wahl = el('div', { class: 'wahl2' }), hinweis = el('p', { class: 'hell' });
-  const merken = () => { texte[art] = [...liste.querySelectorAll('input')].map((x) => x.value.trim()).filter(Boolean); };
+  const c = s.cfg, fertige = el('input', { type: 'checkbox', checked: c.spurtFertig !== false }), wahl = el('div', { class: 'wahl2' }), hinweis = el('p', { class: 'hell' }); let art = c.spurtArt || 'abstimmung';
+  // je eine Liste mit eigenen Sprüchen für Abstimmung und Gewinne
+  const sammlung = (titel, start, bsp) => {
+    const liste = el('div'), zeile = (t) => { const z = el('div', { class: 'spruch' }, el('input', { type: 'text', maxlength: 70, value: t || '', placeholder: 'z. B. ' + bsp, 'aria-label': titel, enterkeyhint: 'done' }), b('Weg', 'rot', () => { z.remove(); if (!liste.children.length) zeile(); })); liste.append(z); return z; };
+    (start && start.length ? start : ['']).forEach(zeile);
+    return { box: el('div', {}, el('h3', {}, titel), liste, b('Noch ein Spruch', '', () => { if (liste.children.length >= 20) { meldung('Mehr als 20 Sprüche gehen nicht.'); return; } zeile().querySelector('input').focus(); })), werte: () => [...liste.querySelectorAll('input')].map((x) => x.value.trim()).filter(Boolean) };
+  };
+  const A = sammlung('Eigene Sprüche für die Abstimmung', c.sprueche, 'Der DJ wartet auf dich!'), G = sammlung('Eigene Sprüche für die Gewinne', c.spruecheG, 'Viel Glück, Nettelstedt!');
   const zeig = () => {
-    wahl.replaceChildren(...SPURTART.map(([k, t]) => el('button', { type: 'button', class: k === art ? 'an' : '', onclick: () => { merken(); art = k; zeig(); } }, t))); liste.replaceChildren(); (texte[art].length ? texte[art] : ['']).forEach(zeile);
-    hinweis.textContent = art === 'abstimmung' ? 'Die Sprüche rufen zum Abstimmen auf.' : 'Die Sprüche werben fürs Gewinnspiel und nennen deine eingetragenen Gewinne.' + (s.preise.some((p) => p.aktiv && p.weg < p.anzahl) ? '' : ' Gerade ist noch keiner eingetragen.');
+    wahl.replaceChildren(...SPURTART.map(([k, t]) => el('button', { type: 'button', class: k === art ? 'an' : '', onclick: () => { art = k; zeig(); } }, t))); A.box.hidden = art === 'gewinne'; G.box.hidden = art === 'abstimmung';
+    hinweis.textContent = { abstimmung: 'Die Sprüche rufen zum Abstimmen auf.', gewinne: 'Die Sprüche werben für deine eingetragenen Gewinne.', beides: 'Sprüche für die Abstimmung und für die Gewinne im Wechsel.' }[art] + (art === 'abstimmung' || s.preise.some((p) => p.aktiv && p.weg < p.anzahl) ? '' : ' Gerade ist noch kein Gewinn eingetragen.');
   }; zeig();
   auf(el('h2', {}, 'Endspurt einstellen'), form(async (f) => {
-    merken(); await api('einstellungen', { cfg: { spurtAb: zahl(f.ab.value), spurtBis: zahl(f.bis.value || 0), spurtFertig: fertige.checked, spurtArt: art, sprueche: texte.abstimmung, spruecheG: texte.gewinne }, key: s.key }); zu(); zeichnen(); meldung('Gespeichert');
-  }, wahl, hinweis, el('div', { class: 'reihe', style: 'align-items:stretch;margin-top:12px' }, feld('Beginnt: Minuten vor Schluss', 'ab', { inputmode: 'decimal', value: komma(c.spurtAb || 3) }), feld('Hört auf: Sekunden vor Schluss', 'bis', { inputmode: 'numeric', value: c.spurtBis || 0 })),
-  el('p', { class: 'hell', style: 'margin-top:8px' }, '0 heißt: läuft bis ganz zum Schluss, mit Countdown ab 10.'),
-  el('h3', {}, 'Deine eigenen Sprüche'), liste, b('Noch ein Spruch', '', () => { if (liste.children.length >= 20) { meldung('Mehr als 20 Sprüche gehen nicht.'); return; } zeile().querySelector('input').focus(); }),
-  el('label', { class: 'schalter', style: 'margin-top:10px' }, 'Die fertigen Sprüche auch zeigen', fertige), el('div', { class: 'knoepfe' }, ok('Speichern', 'gold'), schliessen())));
+    await api('einstellungen', { cfg: { spurtAb: zahl(f.ab.value), spurtBis: zahl(f.bis.value || 0), spurtDauer: zahl(f.dauer.value), spurtPause: zahl(f.pause.value || 0), spurtFertig: fertige.checked, spurtArt: art, sprueche: A.werte(), spruecheG: G.werte() }, key: s.key }); zu(); zeichnen(); meldung('Gespeichert');
+  }, wahl, hinweis, el('div', { class: 'vier' }, feld('Beginnt: Minuten vor Schluss', 'ab', { inputmode: 'decimal', value: komma(c.spurtAb || 3) }), feld('Hört auf: Sekunden vor Schluss', 'bis', { inputmode: 'numeric', value: c.spurtBis || 0 }),
+    feld('Ein Spruch bleibt stehen: Sekunden', 'dauer', { inputmode: 'numeric', value: c.spurtDauer || 6 }), feld('Abstand bis zum nächsten: Sekunden', 'pause', { inputmode: 'numeric', value: c.spurtPause === undefined ? 4 : c.spurtPause })),
+  A.box, G.box, el('label', { class: 'schalter', style: 'margin-top:10px' }, 'Die fertigen Sprüche auch zeigen', fertige), el('div', { class: 'knoepfe' }, ok('Speichern', 'gold'), schliessen())));
 }
 
 // Gewinner selbst bestimmen

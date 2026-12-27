@@ -110,9 +110,11 @@ function speichern_(s) {
 // Was gerade läuft: von Hand gewählt, sonst der letzte Sieger. Ändert nie Stimmen oder Ergebnisse; der nächste Sieger übernimmt wieder.
 const laeuft_ = (s) => s.musik || (s.hist.length && s.hist[s.hist.length - 1].sieger) || '';
 function spurt_(s) {
-  const c = s.cfg, art = c.spurtArt === 'gewinne' ? 'gewinne' : 'abstimmung';
-  return { art, ab: c.spurtAb || 3, bis: c.spurtBis || 0, eigene: (art === 'gewinne' ? c.spruecheG : c.sprueche) || [], fertige: c.spurtFertig !== false,
-    preise: art === 'gewinne' && c.gewinnspiel ? s.preise.filter((p) => p.aktiv && p.weg < p.anzahl).slice(0, 12).map((p) => p.name) : [] };
+  const c = s.cfg, art = ['gewinne', 'beides'].indexOf(c.spurtArt) >= 0 ? c.spurtArt : 'abstimmung', a = c.sprueche || [], g = c.spruecheG || [], eigene = [];
+  // Bei „beides“ wechseln sich die eigenen Sprüche ab
+  for (let i = 0; i < Math.max(a.length, g.length); i++) { if (a[i] && art !== 'gewinne') eigene.push(a[i]); if (g[i] && art !== 'abstimmung') eigene.push(g[i]); }
+  return { art, ab: c.spurtAb || 3, bis: c.spurtBis || 0, dauer: c.spurtDauer || 6, pause: c.spurtPause === undefined ? 4 : c.spurtPause, eigene, fertige: c.spurtFertig !== false,
+    preise: art !== 'abstimmung' && c.gewinnspiel ? s.preise.filter((p) => p.aktiv && p.weg < p.anzahl).slice(0, 12).map((p) => p.name) : [] };
 }
 function oeffentlich_(s) {
   const r = s.r, jetzt = Date.now(), n = naechsteSchwelle_(s);
@@ -349,7 +351,9 @@ const AKTION = {
       if (bis >= ab * 60) throw fehler_(400, 'Der Endspurt muss später aufhören, als er beginnt.');
       c.spurtAb = ab; c.spurtBis = Math.round(bis);
     }
-    if (n.spurtArt === 'abstimmung' || n.spurtArt === 'gewinne') c.spurtArt = n.spurtArt;
+    if (n.spurtDauer !== undefined) c.spurtDauer = Math.round(zahl_(n.spurtDauer, 'So lange steht ein Spruch', 3, 60));
+    if (n.spurtPause !== undefined) c.spurtPause = Math.round(zahl_(n.spurtPause, 'Abstand zwischen den Sprüchen', 0, 300));
+    if (['abstimmung', 'gewinne', 'beides'].indexOf(n.spurtArt) >= 0) c.spurtArt = n.spurtArt;
     ['sprueche', 'spruecheG'].forEach((k) => {
       if (!Array.isArray(n[k])) return;
       const l = n[k].map((x) => text_(x, 'Spruch', 70, true)).filter(Boolean);

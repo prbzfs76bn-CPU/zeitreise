@@ -96,31 +96,42 @@ const FERTIG = [
 // Für die Gewinne: verspricht nur, was stimmt – wer abstimmt, ist im Lostopf
 const GEWINNE = [['Mitmachen und gewinnen!', 'Abstimmen und ab in den Lostopf!'], ['Schon im Lostopf?', 'Nur wer abstimmt, kann gewinnen!'], ['Heute dein Glückstag?', 'Handy raus und mitmachen!'], ['Das Glück wartet!', 'Code scannen, abstimmen, gewinnen!'], ['Hast du deine Nummer?', 'Abstimmen und Nummer sichern!']];
 const gewinnTexte = (l) => { const o = []; for (let i = 0; i < Math.max(GEWINNE.length, l.length); i++) { if (l[i]) o.push([l[i], 'gibt es zu gewinnen!']); if (GEWINNE[i]) o.push(GEWINNE[i]); } return o; };
-const minuten = (n, g) => ['Nur noch ' + n + ' Minuten!', g ? (n % 2 ? 'Abstimmen und gewinnen!' : 'Ab in den Lostopf!') : n % 2 ? 'Stimm jetzt ab!' : 'Jede Stimme zählt!'];
-// Plan einer Runde: Restsekunde → Spruch. Feste Ansagen zuerst, dazwischen eigene und fertige Sprüche im Wechsel
+const minuten = (n, art) => ['Nur noch ' + n + ' Minuten!', art === 'gewinne' ? (n % 2 ? 'Abstimmen und gewinnen!' : 'Ab in den Lostopf!') : n % 2 ? 'Stimm jetzt ab!' : art === 'beides' ? 'Abstimmen und gewinnen!' : 'Jede Stimme zählt!'];
+const mischen = (a, b) => { const o = []; for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) o.push(a[i]); if (b[i]) o.push(b[i]); } return o; };
+// Plan einer Runde: [Restsekunde, Spruch, Ende]. Zeitansagen stehen fest, dazwischen eigene und fertige Sprüche im eingestellten Abstand
 let planFuer = '', plan = [];
 function planen(e, nr) {
   const k = JSON.stringify([e, nr]); if (k === planFuer) return plan; planFuer = k; plan = [];
-  const g = e.art === 'gewinne', ab = Math.round(e.ab * 60), fest = { 60: ['Letzte Minute!', g ? 'Schnell noch in den Lostopf!' : 'Jetzt oder nie!'], 30: ['Nur noch 30 Sekunden!', g ? 'Abstimmen und gewinnen!' : 'Gebt alles!'], 19: ['Letzte Chance!', g ? 'Nur wer abstimmt, kann gewinnen!' : 'Gleich steht der Sieger fest!'] }, zeiten = [ab];
-  for (let z = 3600; z > 60; z -= z > 300 ? 60 : 20) zeiten.push(z); zeiten.push(60, 44, 30, 19);
-  zeiten.filter((z, i) => z <= ab && z > Math.max(10, e.bis) && (!i || z <= ab - 14)).forEach((z) => plan.push([z, z > 60 && z % 60 === 0 && (z <= 300 || z % 300 === 0 || z === ab) ? minuten(z / 60, g) : fest[z] || (z === ab ? ['Der Endspurt läuft!', 'Stimm jetzt ab!'] : null)]));
-  const frei = plan.filter((x) => !x[1]), dreh = (l) => l.map((x, i) => l[(i + (nr - 1) * Math.max(1, frei.length)) % l.length]), eigen = dreh(e.eigene.map((x) => [x, ''])), fertig = e.fertige || !eigen.length ? dreh(g ? gewinnTexte(e.preise || []) : FERTIG) : [], topf = [];
-  // Eigene Sprüche haben Vorrang: Passen nicht alle, bleiben die fertigen draußen
-  const platz = Math.max(0, frei.length - eigen.length); for (let i = 0; i < Math.max(eigen.length, fertig.length); i++) { if (eigen[i]) topf.push(eigen[i]); if (fertig[i] && i < platz) topf.push(fertig[i]); }
+  const g = e.art === 'gewinne', ab = Math.round(e.ab * 60), schluss = Math.max(10, e.bis);
+  const fest = { 60: ['Letzte Minute!', g ? 'Schnell noch in den Lostopf!' : 'Jetzt oder nie!'], 30: ['Nur noch 30 Sekunden!', g || e.art === 'beides' ? 'Abstimmen und gewinnen!' : 'Gebt alles!'], 19: ['Letzte Chance!', g ? 'Nur wer abstimmt, kann gewinnen!' : 'Gleich steht der Sieger fest!'] };
+  for (let m = 60; m > 1; m--) if (m <= 5 || m % 5 === 0 || m * 60 === ab) fest[m * 60] = minuten(m, e.art);
+  const marken = Object.keys(fest).map(Number).filter((z) => z <= ab && z > schluss).sort((a, b) => b - a);
+  for (let z = ab; z > schluss;) {
+    const next = marken.find((m) => m < z) || schluss;
+    if (fest[z] || z - next >= e.dauer) plan.push([z, fest[z] || null, Math.max(z - e.dauer, next)]);
+    z = Math.max(next, z - e.dauer - e.pause);
+  }
+  const frei = plan.filter((x) => !x[1]), dreh = (l) => l.map((x, i) => l[(i + (nr - 1) * Math.max(1, frei.length)) % l.length]), eigen = dreh(e.eigene.map((x) => [x, '']));
+  const vorrat = g ? gewinnTexte(e.preise || []) : e.art === 'beides' ? mischen(FERTIG, gewinnTexte(e.preise || [])) : FERTIG, fertig = e.fertige || !eigen.length ? dreh(vorrat) : [];
+  // Eigene Sprüche haben Vorrang: Passen nicht alle, bleiben fertige draußen
+  const topf = mischen(eigen, fertig.slice(0, Math.max(0, frei.length - eigen.length)));
   frei.forEach((x, i) => { x[1] = topf[i % topf.length]; }); return plan;
 }
 let spruch = '';
 function endspurt(t) {
-  const r = p.r, e = $('endspurt'), c = p.cfg.endspurt === true ? { ab: 3, bis: 0, eigene: [], fertige: true } : p.cfg.endspurt, rest = Math.ceil((r.ende - t) / 1000); let k = '', x = null;
+  const r = p.r, e = $('endspurt'), c = p.cfg.endspurt && { art: 'abstimmung', ab: 3, bis: 0, dauer: 6, pause: 4, eigene: [], fertige: true, ...p.cfg.endspurt }, rest = Math.ceil((r.ende - t) / 1000); let k = '', x = null;
   if (c && r.phase === 'laeuft' && rest > c.bis && rest <= c.ab * 60) {
-    if (rest <= 10) k = r.id + 'z' + rest; else { x = planen(c, r.nr).find((y) => rest <= y[0] && rest > y[0] - 8); if (x) k = r.id + 's' + x[0]; }
+    if (rest <= 10) k = r.id + 'z' + rest; else { x = planen(c, r.nr).find((y) => rest <= y[0] && rest > y[2]); if (x) k = r.id + 's' + x[0]; }
   }
   if (k === spruch) return; const vorher = spruch; spruch = k;
-  if (!k) { if (vorher.includes('s') && r.phase === 'laeuft' && p.cfg.endspurt) { e.className = 'weg'; setTimeout(() => { if (!spruch) e.hidden = true; }, 430); } else e.hidden = true; return; }
+  // Der Spruch steht oben anstelle des Schriftzugs, Balken, QR-Code und Uhr bleiben frei
+  const kopf = (weg) => $('abstimmung').classList.toggle('spurt', weg);
+  if (!k) { if (vorher.includes('s') && r.phase === 'laeuft' && p.cfg.endspurt) { e.className = 'weg'; setTimeout(() => { if (!spruch) { e.hidden = true; kopf(false); } }, 330); } else { e.hidden = true; kopf(false); } return; }
   const b = el('b'), u = el('span'), v = ZR.vorn(r.v);
   const art = (y) => (typeof y === 'function' ? y(v) : y);
-  if (x) { b.textContent = art(x[1][0]); u.textContent = art(x[1][1]); const n = b.textContent.length, w = Math.max(...b.textContent.split(/[\s-]+/).map((y) => y.length)); b.style.fontSize = Math.min(n > 48 ? 8.4 : n > 28 ? 10 : 12.5, 148 / w) + 'rem'; } else { b.textContent = rest; u.textContent = c.art === 'gewinne' ? 'Schnell noch mitmachen!' : 'Jetzt noch abstimmen!'; }
+  if (x) { b.textContent = art(x[1][0]); u.textContent = art(x[1][1]); } else { b.textContent = rest; u.textContent = c.art !== 'abstimmung' ? 'Schnell noch mitmachen!' : 'Jetzt noch abstimmen!'; }
   u.hidden = !u.textContent; e.replaceChildren(b, u); e.className = x ? '' : 'zahl'; e.hidden = false; if (x) { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
+  kopf(true); if (x) for (let g = 9.4; g > 2.2; g -= 0.4) { b.style.fontSize = g + 'rem'; u.style.fontSize = Math.min(5, g * 0.62) + 'rem'; if (b.offsetHeight + (u.hidden ? 0 : u.offsetHeight) <= e.clientHeight - 4 && b.scrollWidth <= e.clientWidth && u.scrollWidth <= e.clientWidth) break; }
   einmal(k, x ? 'rauschen' : 'tick');
 }
 
