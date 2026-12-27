@@ -109,9 +109,14 @@ function speichern_(s) {
 /* ================= Öffentliche Ansicht (ohne Codes, Geräte und Listen) ================= */
 // Was gerade läuft: von Hand gewählt, sonst der letzte Sieger. Ändert nie Stimmen oder Ergebnisse; der nächste Sieger übernimmt wieder.
 const laeuft_ = (s) => s.musik || (s.hist.length && s.hist[s.hist.length - 1].sieger) || '';
+function spurt_(s) {
+  const c = s.cfg, art = c.spurtArt === 'gewinne' ? 'gewinne' : 'abstimmung';
+  return { art, ab: c.spurtAb || 3, bis: c.spurtBis || 0, eigene: (art === 'gewinne' ? c.spruecheG : c.sprueche) || [], fertige: c.spurtFertig !== false,
+    preise: art === 'gewinne' && c.gewinnspiel ? s.preise.filter((p) => p.aktiv && p.weg < p.anzahl).slice(0, 12).map((p) => p.name) : [] };
+}
 function oeffentlich_(s) {
   const r = s.r, jetzt = Date.now(), n = naechsteSchwelle_(s);
-  return { key: s.key, name: s.name, musik: laeuft_(s), cfg: { namen: s.cfg.namen, ergebnisse: s.cfg.ergebnisse, stimmenzahl: s.cfg.stimmenzahl, animation: s.cfg.animation, sound: s.cfg.sound, endspurt: !!s.cfg.endspurt, auto: s.cfg.auto, abholung: s.cfg.abholung, siegDauer: s.cfg.siegDauer },
+  return { key: s.key, name: s.name, musik: laeuft_(s), cfg: { namen: s.cfg.namen, ergebnisse: s.cfg.ergebnisse, stimmenzahl: s.cfg.stimmenzahl, animation: s.cfg.animation, sound: s.cfg.sound, endspurt: s.cfg.endspurt ? spurt_(s) : false, auto: s.cfg.auto, abholung: s.cfg.abholung, siegDauer: s.cfg.siegDauer },
     r: { id: r.id, nr: r.nr, phase: r.phase, start: r.start, ende: r.ende, rest: r.rest, v: r.v, stich: r.stich, sieger: r.sieger, siegAb: r.siegAb, siegBis: r.siegBis },
     letzter: s.hist.length ? { nr: s.hist[s.hist.length - 1].nr, sieger: s.hist[s.hist.length - 1].sieger } : null,
     naechste: s.cfg.gewinnspiel && n ? n.fehlen : 0, gewinnspiel: s.cfg.gewinnspiel && s.preise.some((p) => p.aktiv && p.weg < p.anzahl),
@@ -334,11 +339,23 @@ const AKTION = {
   },
   einstellungen(s, b) {
     const c = s.cfg, n = b.cfg || {};
-    ['auto', 'namen', 'ergebnisse', 'stimmenzahl', 'gewinnspiel', 'ausschluss', 'nameZeigen', 'animation', 'sound', 'endspurt'].forEach((k) => { if (typeof n[k] === 'boolean') c[k] = n[k]; });
+    ['auto', 'namen', 'ergebnisse', 'stimmenzahl', 'gewinnspiel', 'ausschluss', 'nameZeigen', 'animation', 'sound', 'endspurt', 'spurtFertig'].forEach((k) => { if (typeof n[k] === 'boolean') c[k] = n[k]; });
     if (n.dauer !== undefined) c.dauer = zahl_(n.dauer, 'Abstimmungsdauer', 0.5, 1440);
     if (n.stichDauer !== undefined) c.stichDauer = zahl_(n.stichDauer, 'Dauer der Stichwahl', 0.5, 120);
     if (n.siegDauer !== undefined) c.siegDauer = zahl_(n.siegDauer, 'Siegeranzeige', 5, 600);
     if (n.gewinnDauer !== undefined) c.gewinnDauer = zahl_(n.gewinnDauer, 'Gewinneranzeige', 5, 600);
+    if (n.spurtAb !== undefined || n.spurtBis !== undefined) {
+      const ab = zahl_(n.spurtAb === undefined ? spurt_(s).ab : n.spurtAb, 'Endspurt beginnt', 0.5, 60), bis = zahl_(n.spurtBis === undefined ? spurt_(s).bis : n.spurtBis, 'Endspurt hört auf', 0, 3600);
+      if (bis >= ab * 60) throw fehler_(400, 'Der Endspurt muss später aufhören, als er beginnt.');
+      c.spurtAb = ab; c.spurtBis = Math.round(bis);
+    }
+    if (n.spurtArt === 'abstimmung' || n.spurtArt === 'gewinne') c.spurtArt = n.spurtArt;
+    ['sprueche', 'spruecheG'].forEach((k) => {
+      if (!Array.isArray(n[k])) return;
+      const l = n[k].map((x) => text_(x, 'Spruch', 70, true)).filter(Boolean);
+      if (l.length > 20) throw fehler_(400, 'Bitte höchstens 20 eigene Sprüche eintragen.');
+      c[k] = l;
+    });
     if (n.kreis === 'alle' || n.kreis === 'runde') c.kreis = n.kreis;
     if (n.zaehlung === 'gesamt' || n.zaehlung === 'runde') c.zaehlung = n.zaehlung;
     if (n.abholung !== undefined) c.abholung = text_(n.abholung, 'Hinweis zur Abholung', 120);

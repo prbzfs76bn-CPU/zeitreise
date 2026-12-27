@@ -86,31 +86,41 @@ function gewinnZeigen(x, t) {
 }
 function bild(ziel, x) { if (!x.foto) return; const b = el('img', 'gfoto'); b.alt = ''; b.hidden = true; ziel.append(b); ZR.foto(x.foto).then((d) => { if (d) { b.src = d; b.hidden = false; } }); }
 
-// ---------- Endspurt: Sprüche in den letzten drei Minuten (in der Verwaltung an- und ausschaltbar) ----------
-// [Restsekunden, große Zeile, kleine Zeile]; je Runde wechselt die kleine Zeile
-const SPRUECHE = [
-  [180, 'Nur noch 3 Minuten!', ['Stimm jetzt ab!', 'Handy raus und abstimmen!']],
-  [160, 'Handy raus!', ['Code scannen und dein Jahrzehnt wählen!', 'Scannen, tippen, fertig!']],
-  [140, (v) => (v === 'gleich' ? 'Kopf an Kopf!' : v ? 'Die ' + MARKE[v] + ' liegen vorn!' : 'Noch keine Stimme!'), (v) => (v === 'gleich' ? 'Deine Stimme entscheidet!' : v ? 'Lasst ihr euch das gefallen?' : 'Wer macht den Anfang?')],
-  [120, 'Nur noch 2 Minuten!', ['Jede Stimme zählt!', 'Du bestimmst das Jahr!']],
-  [100, 'Hast du schon abgestimmt?', ['Und dein Nachbar?', 'Frag mal am Tresen nach!']],
-  [80, 'Wer nicht abstimmt …', ['… der muss tanzen!', '… der gibt einen aus!']],
-  [60, 'Letzte Minute!', ['Jetzt oder nie!', 'Auf geht’s, Endspurt!']],
-  [44, (v) => (v === 'gleich' ? 'Gleichstand!' : 'Da geht noch was!'), (v) => (v === 'gleich' ? 'Eine Stimme reicht zum Sieg!' : 'Hol deine Freunde dazu!')],
-  [30, 'Nur noch 30 Sekunden!', ['Schnell, schnell, schnell!', 'Gebt alles!']],
-  [19, 'Letzte Chance!', ['Gleich ist Schluss!', 'Gleich steht der Sieger fest!']],
+// ---------- Endspurt: Sprüche vor Schluss (Zeiten und eigene Sprüche kommen aus der Verwaltung) ----------
+// [große Zeile, kleine Zeile]; Funktionen bekommen das führende Jahrzehnt
+const FERTIG = [
+  [(v) => (v === 'gleich' ? 'Kopf an Kopf!' : v ? 'Die ' + MARKE[v] + ' liegen vorn!' : 'Noch keine Stimme!'), (v) => (v === 'gleich' ? 'Deine Stimme entscheidet!' : v ? 'Lasst ihr euch das gefallen?' : 'Wer macht den Anfang?')],
+  ['Handy raus!', 'Scannen, tippen, fertig!'], ['Hast du schon abgestimmt?', 'Und dein Nachbar?'], ['Wer nicht abstimmt …', '… der muss tanzen!'], ['Da geht noch was!', 'Hol deine Freunde dazu!'],
+  ['Du bestimmst das Jahr!', 'Code scannen und wählen!'], ['Am Tresen schon gefragt?', 'Da fehlen noch Stimmen!'], ['Wer nicht abstimmt …', '… der gibt einen aus!'],
 ];
+// Für die Gewinne: verspricht nur, was stimmt – wer abstimmt, ist im Lostopf
+const GEWINNE = [['Mitmachen und gewinnen!', 'Abstimmen und ab in den Lostopf!'], ['Schon im Lostopf?', 'Nur wer abstimmt, kann gewinnen!'], ['Heute dein Glückstag?', 'Handy raus und mitmachen!'], ['Das Glück wartet!', 'Code scannen, abstimmen, gewinnen!'], ['Hast du deine Nummer?', 'Abstimmen und Nummer sichern!']];
+const gewinnTexte = (l) => { const o = []; for (let i = 0; i < Math.max(GEWINNE.length, l.length); i++) { if (l[i]) o.push([l[i], 'gibt es zu gewinnen!']); if (GEWINNE[i]) o.push(GEWINNE[i]); } return o; };
+const minuten = (n, g) => ['Nur noch ' + n + ' Minuten!', g ? (n % 2 ? 'Abstimmen und gewinnen!' : 'Ab in den Lostopf!') : n % 2 ? 'Stimm jetzt ab!' : 'Jede Stimme zählt!'];
+// Plan einer Runde: Restsekunde → Spruch. Feste Ansagen zuerst, dazwischen eigene und fertige Sprüche im Wechsel
+let planFuer = '', plan = [];
+function planen(e, nr) {
+  const k = JSON.stringify([e, nr]); if (k === planFuer) return plan; planFuer = k; plan = [];
+  const g = e.art === 'gewinne', ab = Math.round(e.ab * 60), fest = { 60: ['Letzte Minute!', g ? 'Schnell noch in den Lostopf!' : 'Jetzt oder nie!'], 30: ['Nur noch 30 Sekunden!', g ? 'Abstimmen und gewinnen!' : 'Gebt alles!'], 19: ['Letzte Chance!', g ? 'Nur wer abstimmt, kann gewinnen!' : 'Gleich steht der Sieger fest!'] }, zeiten = [ab];
+  for (let z = 3600; z > 60; z -= z > 300 ? 60 : 20) zeiten.push(z); zeiten.push(60, 44, 30, 19);
+  zeiten.filter((z, i) => z <= ab && z > Math.max(10, e.bis) && (!i || z <= ab - 14)).forEach((z) => plan.push([z, z > 60 && z % 60 === 0 && (z <= 300 || z % 300 === 0 || z === ab) ? minuten(z / 60, g) : fest[z] || (z === ab ? ['Der Endspurt läuft!', 'Stimm jetzt ab!'] : null)]));
+  const frei = plan.filter((x) => !x[1]), dreh = (l) => l.map((x, i) => l[(i + (nr - 1) * Math.max(1, frei.length)) % l.length]), eigen = dreh(e.eigene.map((x) => [x, ''])), fertig = e.fertige || !eigen.length ? dreh(g ? gewinnTexte(e.preise || []) : FERTIG) : [], topf = [];
+  // Eigene Sprüche haben Vorrang: Passen nicht alle, bleiben die fertigen draußen
+  const platz = Math.max(0, frei.length - eigen.length); for (let i = 0; i < Math.max(eigen.length, fertig.length); i++) { if (eigen[i]) topf.push(eigen[i]); if (fertig[i] && i < platz) topf.push(fertig[i]); }
+  frei.forEach((x, i) => { x[1] = topf[i % topf.length]; }); return plan;
+}
 let spruch = '';
 function endspurt(t) {
-  const r = p.r, e = $('endspurt'), rest = Math.ceil((r.ende - t) / 1000); let k = '', x = null;
-  if (p.cfg.endspurt && r.phase === 'laeuft' && rest > 0 && rest <= 180) {
-    if (rest <= 10) k = r.id + 'z' + rest; else { x = SPRUECHE.find((y) => rest <= y[0] && rest > y[0] - 8); if (x) k = r.id + 's' + x[0]; }
+  const r = p.r, e = $('endspurt'), c = p.cfg.endspurt === true ? { ab: 3, bis: 0, eigene: [], fertige: true } : p.cfg.endspurt, rest = Math.ceil((r.ende - t) / 1000); let k = '', x = null;
+  if (c && r.phase === 'laeuft' && rest > c.bis && rest <= c.ab * 60) {
+    if (rest <= 10) k = r.id + 'z' + rest; else { x = planen(c, r.nr).find((y) => rest <= y[0] && rest > y[0] - 8); if (x) k = r.id + 's' + x[0]; }
   }
   if (k === spruch) return; const vorher = spruch; spruch = k;
   if (!k) { if (vorher.includes('s') && r.phase === 'laeuft' && p.cfg.endspurt) { e.className = 'weg'; setTimeout(() => { if (!spruch) e.hidden = true; }, 430); } else e.hidden = true; return; }
   const b = el('b'), u = el('span'), v = ZR.vorn(r.v);
-  if (x) { b.textContent = typeof x[1] === 'function' ? x[1](v) : x[1]; u.textContent = typeof x[2] === 'function' ? x[2](v) : x[2][r.nr % x[2].length]; } else { b.textContent = rest; u.textContent = 'Jetzt noch abstimmen!'; }
-  e.replaceChildren(b, u); e.className = x ? '' : 'zahl'; e.hidden = false; if (x) { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
+  const art = (y) => (typeof y === 'function' ? y(v) : y);
+  if (x) { b.textContent = art(x[1][0]); u.textContent = art(x[1][1]); const n = b.textContent.length, w = Math.max(...b.textContent.split(/[\s-]+/).map((y) => y.length)); b.style.fontSize = Math.min(n > 48 ? 8.4 : n > 28 ? 10 : 12.5, 148 / w) + 'rem'; } else { b.textContent = rest; u.textContent = c.art === 'gewinne' ? 'Schnell noch mitmachen!' : 'Jetzt noch abstimmen!'; }
+  u.hidden = !u.textContent; e.replaceChildren(b, u); e.className = x ? '' : 'zahl'; e.hidden = false; if (x) { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
   einmal(k, x ? 'rauschen' : 'tick');
 }
 
