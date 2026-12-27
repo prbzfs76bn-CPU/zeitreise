@@ -236,6 +236,29 @@ function exportKnoepfe() {
 // ---------- Mehr: Einstellungen, Druck, Veranstaltungen ----------
 const sch = (t, k) => el('label', { class: 'schalter' }, t, el('input', { type: 'checkbox', checked: s.cfg[k], onchange: (e) => { const x = e.target; tun(x, async () => { try { await api('einstellungen', { cfg: { [k]: x.checked }, key: s.key }); } catch (f) { x.checked = !x.checked; throw f; } }, 'Gespeichert'); } }));
 const wahlC = (k, l) => el('div', { class: 'wahl2' }, l.map(([v, t]) => el('button', { type: 'button', class: s.cfg[k] === v ? 'an' : '', onclick: mach('einstellungen', { cfg: { [k]: v } }, 'Gespeichert') }, t)));
+// Logo: Ränder weg, weißer Grund; helle Logos ohne Hintergrund bekommen einen dunklen
+async function logoLesen(datei) {
+  const url = URL.createObjectURL(datei), i = new Image(); try { i.src = url; await i.decode(); } catch { throw new Error('„' + datei.name + '“ ist kein lesbares Bild. Bitte JPG oder PNG nehmen.'); } finally { setTimeout(() => URL.revokeObjectURL(url), 5000); }
+  const w0 = i.naturalWidth || 800, h0 = i.naturalHeight || 400, f = Math.min(1, 1400 / Math.max(w0, h0)), w = Math.max(1, Math.round(w0 * f)), h = Math.max(1, Math.round(h0 * f));
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data, eck = [d[0], d[1], d[2], d[3]]; let l = w, o = h, r = -1, u = -1, hell = 0, n = 0, frei = 0;
+  for (let y = 0; y < h; y++) for (let z = 0; z < w; z++) {
+    const k = (y * w + z) * 4, a = d[k + 3]; if (a < 40) frei++; else { hell += 0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2]; n++; }
+    if (eck[3] < 40 ? a >= 40 : Math.abs(d[k] - eck[0]) + Math.abs(d[k + 1] - eck[1]) + Math.abs(d[k + 2] - eck[2]) > 36) { if (z < l) l = z; if (z > r) r = z; if (y < o) o = y; if (y > u) u = y; }
+  }
+  if (r < l || (eck[3] >= 40 && Math.min(eck[0], eck[1], eck[2]) < 235)) { l = 0; o = 0; r = w - 1; u = h - 1; }
+  const dunkel = frei > w * h * 0.05 && n > 0 && hell / n > 205, bw = r - l + 1, bh = u - o + 1, g = Math.min(1, 1000 / bw, 420 / bh), a = document.createElement('canvas'); a.width = Math.max(1, Math.round(bw * g)); a.height = Math.max(1, Math.round(bh * g));
+  const y = a.getContext('2d'); y.fillStyle = dunkel ? '#14022e' : '#fff'; y.fillRect(0, 0, a.width, a.height); y.imageSmoothingQuality = 'high'; y.drawImage(c, l, o, bw, bh, 0, 0, a.width, a.height);
+  let q = 0.9, bild = a.toDataURL('image/jpeg', q); while (bild.length > 380000 && q > 0.4) { q -= 0.1; bild = a.toDataURL('image/jpeg', q); } return { bild, dunkel };
+}
+function logoKarte(zahlen) {
+  const c = s.cfg, l = c.logos || []; if (!c.werbungArt) c.werbungArt = 'tanzen'; if (!c.werbungDauer) c.werbungDauer = 10; if (c.werbungPause === undefined) c.werbungPause = 30;
+  const datei = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: (e) => { const x = [...e.target.files]; e.target.value = ''; if (x.length) tun(knopf, async () => { for (const y of x) { const g = await logoLesen(y); await api('logoSpeichern', { bild: g.bild, dunkel: g.dunkel, key: s.key }); } zeichnen(); meldung(x.length > 1 ? x.length + ' Logos hinzugefügt' : 'Logo hinzugefügt'); }); } });
+  const knopf = b('Logo hinzufügen', 'gold', () => datei.click());
+  return el('div', { class: 'karte' }, el('h2', {}, 'Werbelogos auf der Leinwand'), l.length ? sch('Logos zeigen', 'werbung') : el('p', { class: 'hell' }, 'Füge die Logos eurer Sponsoren hinzu. Sie erscheinen zwischendurch oben auf der Leinwand.'),
+    el('div', { class: 'logos' }, l.map((x) => { const i = el('img', { alt: 'Logo' }); ZR.foto(x.foto).then((d) => { if (d) i.src = d; }); return el('div', { class: x.dunkel ? 'dunkel' : '' }, i, b('Weg', 'rot', () => fragen('Logo löschen?', 'Es verschwindet von der Leinwand.', 'Ja, löschen', () => api('logoLoeschen', { id: x.foto, key: s.key }), 'Gelöscht'))); })), datei, el('div', { class: 'knoepfe' }, knopf),
+    l.length ? [el('h3', {}, 'Was sollen die Logos machen?'), wahlC('werbungArt', [['tanzen', 'Tanzen'], ['wandern', 'Hin und her fahren'], ['still', 'Still stehen']]), zahlen([['werbungDauer', 'So lange zu sehen (Sekunden)'], ['werbungPause', 'Pause bis zum nächsten (Sekunden)']])] : null);
+}
 let offen = false;
 function mehr() {
   const c = s.cfg, zahlen = (l) => form(async (f) => { const n = {}; l.forEach(([k]) => { n[k] = zahl(f[k].value); }); await api('einstellungen', { cfg: n, key: s.key }); document.activeElement.blur(); zeichnen(); meldung('Gespeichert'); }, el('div', { class: 'reihe' }, l.map(([k, t]) => feld(t, k, { inputmode: 'decimal', value: komma(c[k]) })), ok('Speichern')));
@@ -243,6 +266,7 @@ function mehr() {
   setz(inhalt, el('div', { class: 'breitbild' },
     el('div', { class: 'karte' }, el('h2', {}, 'Wie lange dauert eine Runde?'), zahlen([['dauer', 'Minuten']]), el('p', { class: 'hell', style: 'margin:8px 0 6px' }, 'Gilt ab der nächsten Runde oder wenn du den Timer zurücksetzt.'), sch('Nächste Runde startet von allein', 'auto')),
     el('div', { class: 'karte' }, sch('Gewinnspiel an', 'gewinnspiel'), sch('Gäste dürfen ihren Namen eintragen', 'namen'), sch('Ton auf der Leinwand', 'sound')),
+    logoKarte(zahlen),
     el('div', { class: 'karte' }, el('h2', {}, 'Drucken'), el('div', { class: 'knoepfe', style: 'margin:0' }, druck('Plakat A4', 'Plakat-A4.pdf'), druck('Plakat A3', 'Plakat-A3.pdf'), druck('Flyer A5', 'Flyer-A5.pdf'), druck('Tischaufsteller', 'Tischaufsteller-A4.pdf'), druck('QR-Code', 'QR-Code-Zeitreise.pdf')))),
     el('details', { open: offen, ontoggle: (e) => { offen = e.target.open; } }, el('summary', {}, 'Weitere Einstellungen'),
       el('div', { class: 'karte' }, el('h2', {}, 'Anzeige'), sch('Name des Gewinners auf der Leinwand zeigen', 'nameZeigen'), sch('Zwischenstand auf dem Handy zeigen', 'ergebnisse'), sch('Stimmenanzahl zeigen', 'stimmenzahl'), sch('Hintergrund bewegt sich', 'animation'), el('div', { style: 'height:12px' }), zahlen([['siegDauer', 'Siegeranzeige (Sekunden)'], ['gewinnDauer', 'Gewinneranzeige (Sekunden)'], ['stichDauer', 'Stichwahl (Minuten)']])),

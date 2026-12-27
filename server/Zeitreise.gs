@@ -116,9 +116,13 @@ function spurt_(s) {
   return { art, ab: c.spurtAb || 3, bis: c.spurtBis || 0, dauer: c.spurtDauer || 6, pause: c.spurtPause === undefined ? 4 : c.spurtPause, eigene, fertige: c.spurtFertig !== false,
     preise: art !== 'abstimmung' && c.gewinnspiel ? s.preise.filter((p) => p.aktiv && p.weg < p.anzahl).slice(0, 12).map((p) => p.name) : [] };
 }
+function werbung_(s) {
+  const c = s.cfg, logos = (c.logos || []).map((x) => ({ id: x.foto, d: !!x.dunkel }));
+  return c.werbung && logos.length ? { art: c.werbungArt || 'tanzen', dauer: c.werbungDauer || 10, pause: c.werbungPause === undefined ? 30 : c.werbungPause, logos } : false;
+}
 function oeffentlich_(s) {
   const r = s.r, jetzt = Date.now(), n = naechsteSchwelle_(s);
-  return { key: s.key, name: s.name, musik: laeuft_(s), cfg: { namen: s.cfg.namen, ergebnisse: s.cfg.ergebnisse, stimmenzahl: s.cfg.stimmenzahl, animation: s.cfg.animation, sound: s.cfg.sound, endspurt: s.cfg.endspurt ? spurt_(s) : false, auto: s.cfg.auto, abholung: s.cfg.abholung, siegDauer: s.cfg.siegDauer },
+  return { key: s.key, name: s.name, musik: laeuft_(s), cfg: { namen: s.cfg.namen, ergebnisse: s.cfg.ergebnisse, stimmenzahl: s.cfg.stimmenzahl, animation: s.cfg.animation, sound: s.cfg.sound, endspurt: s.cfg.endspurt ? spurt_(s) : false, werbung: werbung_(s), auto: s.cfg.auto, abholung: s.cfg.abholung, siegDauer: s.cfg.siegDauer },
     r: { id: r.id, nr: r.nr, phase: r.phase, start: r.start, ende: r.ende, rest: r.rest, v: r.v, stich: r.stich, sieger: r.sieger, siegAb: r.siegAb, siegBis: r.siegBis },
     letzter: s.hist.length ? { nr: s.hist[s.hist.length - 1].nr, sieger: s.hist[s.hist.length - 1].sieger } : null,
     naechste: s.cfg.gewinnspiel && n ? n.fehlen : 0, gewinnspiel: s.cfg.gewinnspiel && s.preise.some((p) => p.aktiv && p.weg < p.anzahl),
@@ -341,7 +345,7 @@ const AKTION = {
   },
   einstellungen(s, b) {
     const c = s.cfg, n = b.cfg || {};
-    ['auto', 'namen', 'ergebnisse', 'stimmenzahl', 'gewinnspiel', 'ausschluss', 'nameZeigen', 'animation', 'sound', 'endspurt', 'spurtFertig'].forEach((k) => { if (typeof n[k] === 'boolean') c[k] = n[k]; });
+    ['auto', 'namen', 'ergebnisse', 'stimmenzahl', 'gewinnspiel', 'ausschluss', 'nameZeigen', 'animation', 'sound', 'endspurt', 'spurtFertig', 'werbung'].forEach((k) => { if (typeof n[k] === 'boolean') c[k] = n[k]; });
     if (n.dauer !== undefined) c.dauer = zahl_(n.dauer, 'Abstimmungsdauer', 0.5, 1440);
     if (n.stichDauer !== undefined) c.stichDauer = zahl_(n.stichDauer, 'Dauer der Stichwahl', 0.5, 120);
     if (n.siegDauer !== undefined) c.siegDauer = zahl_(n.siegDauer, 'Siegeranzeige', 5, 600);
@@ -351,6 +355,9 @@ const AKTION = {
       if (bis >= ab * 60) throw fehler_(400, 'Der Endspurt muss später aufhören, als er beginnt.');
       c.spurtAb = ab; c.spurtBis = Math.round(bis);
     }
+    if (['tanzen', 'wandern', 'still'].indexOf(n.werbungArt) >= 0) c.werbungArt = n.werbungArt;
+    if (n.werbungDauer !== undefined) c.werbungDauer = Math.round(zahl_(n.werbungDauer, 'So lange ist ein Logo zu sehen', 3, 600));
+    if (n.werbungPause !== undefined) c.werbungPause = Math.round(zahl_(n.werbungPause, 'Pause bis zum nächsten Logo', 0, 3600));
     if (n.spurtDauer !== undefined) c.spurtDauer = Math.round(zahl_(n.spurtDauer, 'So lange steht ein Spruch', 3, 60));
     if (n.spurtPause !== undefined) c.spurtPause = Math.round(zahl_(n.spurtPause, 'Abstand zwischen den Sprüchen', 0, 300));
     if (['abstimmung', 'gewinne', 'beides'].indexOf(n.spurtArt) >= 0) c.spurtArt = n.spurtArt;
@@ -374,6 +381,19 @@ const AKTION = {
     if (!t.length) throw fehler_(409, 'Es gibt noch niemanden, der gewinnen kann.');
     const nr = t[zufall_(t.length)];
     return { gewinner: gewinn_(s, p, nr, nameVon_(geraete_(s), nr), 'manuell') };
+  },
+  // Werbelogos für die Leinwand; sie bleiben auch bei „Alles auf Null“ erhalten
+  logoSpeichern(s, b) {
+    const l = s.cfg.logos || (s.cfg.logos = []);
+    if (l.length >= 20) throw fehler_(400, 'Mehr als 20 Logos gehen nicht.');
+    if (typeof b.bild !== 'string' || b.bild.length > 400000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.bild)) throw fehler_(400, 'Das Logo konnte nicht gelesen werden.');
+    const foto = Utilities.getUuid(); anhaengen_('fotos', [[foto].concat(teilen_(b.bild))]);
+    l.push({ foto, dunkel: b.dunkel === true }); if (s.cfg.werbung === undefined) s.cfg.werbung = true;
+  },
+  logoLoeschen(s, b) {
+    const l = s.cfg.logos || []; if (!l.some((x) => x.foto === b.id)) throw fehler_(404, 'Das Logo ist schon weg.');
+    s.cfg.logos = l.filter((x) => x.foto !== b.id);
+    loeschen_('fotos', zeilen_('fotos').filter((x) => x.z[0] === b.id).map((x) => x.zeile));
   },
   // Gewinner selbst bestimmen: Nummer oder Name, dazu ein Gewinn aus der Liste oder ein freier Text
   gewinnerEintragen(s, b) {

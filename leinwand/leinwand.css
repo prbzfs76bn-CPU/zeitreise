@@ -140,3 +140,13 @@ body.ruhig .strahler,body.ruhig .punkte,body.ruhig .fuellung::after{display:none
 #endspurt span{line-height:1.12;letter-spacing:-.03em;text-shadow:0 0 .5rem #14022e,0 .3rem 0 #3a0750,0 0 2rem #14022e}
 #endspurt[hidden],#endspurt [hidden]{display:none}
 #endspurt.zahl{animation:none;flex-direction:row;gap:5rem}#endspurt.zahl b{font-size:22rem;line-height:1;min-width:34rem;animation:zahl 1s}#endspurt.zahl span{font-size:7.4rem;max-width:88rem}
+/* Werbelogos: oben anstelle des Schriftzugs */
+#werbung{position:absolute;left:3.4rem;width:141rem;top:1.4rem;height:25rem;z-index:4;display:flex;align-items:center;justify-content:center}#werbung[hidden]{display:none}
+#abstimmung.werb header{opacity:0}
+#werbung>div{background:#fff;padding:1.4rem 2rem;border-radius:2.4rem;box-shadow:0 0 0 .4rem rgba(255,255,255,.35),0 1rem 3rem rgba(10,0,40,.6);animation:logorein .5s cubic-bezier(.2,1.4,.4,1)}
+#werbung img{display:block;height:15.6rem;width:auto;max-width:78rem;object-fit:contain}
+#werbung.dunkel>div{background:#14022e}
+#werbung.wandern{animation:logoweg 4.5s ease-in-out infinite alternate!important}
+#werbung.tanzen{animation:logoweg 3.6s ease-in-out infinite alternate!important}#werbung.tanzen>div{animation:logotanz .9s ease-in-out infinite alternate!important}
+@keyframes logorein{from{transform:scale(0)}}@keyframes logoweg{from{transform:translateX(calc(-1*var(--weg,0px)))}to{transform:translateX(var(--weg,0px))}}
+@keyframes logotanz{0%{transform:rotate(-4deg) translateY(.6rem)}50%{transform:rotate(0) translateY(-.8rem) scale(1.04)}100%{transform:rotate(4deg) translateY(.6rem)}}

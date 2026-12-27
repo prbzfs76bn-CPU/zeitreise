@@ -118,9 +118,28 @@ function planen(e, nr) {
   frei.forEach((x, i) => { x[1] = topf[i % topf.length]; }); return plan;
 }
 let spruch = '';
-function endspurt(t) {
+// ---------- Werbelogos: laufen oben anstelle des Schriftzugs, nach Serveruhr der Reihe nach ----------
+let logoJetzt = '';
+const spurtLaeuft = (t) => { const c = p.cfg.endspurt, rest = (p.r.ende - t) / 1000; return !!c && p.r.phase === 'laeuft' && rest <= (c.ab || 3) * 60 && rest > (c.bis || 0); };
+function werbung(t) {
+  const w = p.cfg.werbung, e = $('werbung'); let l = null;
+  // In den letzten drei Minuten haben die Endspurt-Sprüche Vorrang
+  if (w && !(spurtLaeuft(t) && p.r.ende - t <= 183000)) {
+    const takt1 = (w.dauer + w.pause) * 1000, n = Math.floor(t / takt1), i = n % w.logos.length; w.logos.forEach((x) => ZR.foto(x.id));
+    if (t % takt1 < w.dauer * 1000) l = w.logos[i];
+  }
+  const k = l ? l.id + w.art : ''; if (k === logoJetzt) return !!l && !e.hidden; logoJetzt = k;
+  if (!l) { e.hidden = true; $('abstimmung').classList.remove('werb'); return false; }
+  e.hidden = true;
+  ZR.foto(l.id).then((d) => {
+    if (logoJetzt !== k) return; if (!d) { $('abstimmung').classList.remove('werb'); setTimeout(() => { if (logoJetzt === k) logoJetzt = ''; }, 5000); return; }
+    const i = e.querySelector('img'); i.onload = () => { if (logoJetzt !== k) return; e.className = w.art + (l.d ? ' dunkel' : ''); e.hidden = false; const h = e.firstChild; e.style.setProperty('--weg', Math.max(0, (e.clientWidth - h.offsetWidth) / 2 - 8) + 'px'); $('abstimmung').classList.add('werb'); }; i.src = ''; i.src = d;
+  });
+  return false;
+}
+function endspurt(t, logo) {
   const r = p.r, e = $('endspurt'), c = p.cfg.endspurt && { art: 'abstimmung', ab: 3, bis: 0, dauer: 6, pause: 4, eigene: [], fertige: true, ...p.cfg.endspurt }, rest = Math.ceil((r.ende - t) / 1000); let k = '', x = null;
-  if (c && r.phase === 'laeuft' && rest > c.bis && rest <= c.ab * 60) {
+  if (c && !logo && r.phase === 'laeuft' && rest > c.bis && rest <= c.ab * 60) {
     if (rest <= 10) k = r.id + 'z' + rest; else { x = planen(c, r.nr).find((y) => rest <= y[0] && rest > y[2]); if (x) k = r.id + 's' + x[0]; }
   }
   if (k === spruch) return; const vorher = spruch; spruch = k;
@@ -140,7 +159,7 @@ function takt() {
   const t = ZR.jetzt(), x = p.shows.find((y) => y.ab <= t && y.bis > t), r = p.r;
   if (x) gewinnZeigen(x, t);
   else if (r.phase === 'sieg' && r.sieger && t >= r.siegAb && t < r.siegBis) siegZeigen(t);
-  else { schluessel = ''; zeige('abstimmung'); uhr(t); endspurt(t); }
+  else { schluessel = ''; zeige('abstimmung'); uhr(t); endspurt(t, werbung(t)); }
 }
 setInterval(takt, 90);
 W.forEach((w) => { new Image().src = '../bild/sieg-' + w + '.jpg'; });
