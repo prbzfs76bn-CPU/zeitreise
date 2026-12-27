@@ -50,7 +50,7 @@ dialog{margin:auto;border:0;border-radius:22px;padding:20px;width:min(620px,calc
 
 .b,.wahl2 button,h2{text-wrap:balance}.wahl2 button{white-space:normal;overflow-wrap:break-word;min-width:min(100%,120px)}.reihe>label{overflow-wrap:break-word;min-width:138px}
 
-.tasten.losen button{text-transform:none;font:800 clamp(18px,5vw,24px)/1.15 Barlow,sans-serif;letter-spacing:0}.losen span{overflow-wrap:break-word;min-width:0;max-width:100%;hyphens:auto}.losen small{display:block;font:700 15px/1.2 Barlow;letter-spacing:0;margin-top:3px}.losen:empty{display:none}.tasten.losen{grid-template-columns:repeat(auto-fit,minmax(205px,1fr))}dialog .wahl2 button{flex:1 1 auto;max-width:100%}
+.tasten.losen button{text-transform:none;font:800 clamp(18px,5vw,24px)/1.15 Barlow,sans-serif;letter-spacing:0}.losen span{overflow-wrap:break-word;min-width:0;max-width:100%;hyphens:auto}.losen small{display:block;font:700 15px/1.2 Barlow;letter-spacing:0;margin-top:3px}.spurt small{display:block;font:700 15px/1.25 Barlow;letter-spacing:0;text-transform:none;margin-top:4px}.losen:empty{display:none}.tasten.losen{grid-template-columns:repeat(auto-fit,minmax(205px,1fr))}dialog .wahl2 button{flex:1 1 auto;max-width:100%}
 /* MacBook und größer: ganze Breite, große Schrift, alles auf einen Blick */
 @media(min-width:1000px){
 .reihe>label{min-width:170px}.zeile>div:first-child,.zeile .m{min-width:240px}
@@ -62,7 +62,7 @@ h2{font-size:26px}h3{font-size:21px}.karte{padding:20px 24px;margin-bottom:14px}
 .stand strong{font-size:clamp(22px,2.2vw,34px)}.stand .uhr{font-size:clamp(40px,4vw,62px)}.stand{margin-bottom:20px}
 .bal{grid-template-columns:92px 1fr 170px;gap:14px;font-size:27px;margin-bottom:14px}.bal i{height:46px;border-radius:11px}
 .tasten{gap:14px}.tasten button,.tasten a{min-height:88px;font-size:clamp(15px,1.38vw,24px);padding:8px 12px}.tasten.losen button{min-height:84px;font-size:clamp(20px,1.9vw,32px)}
-.losen small{font-size:19px}.tasten.losen{grid-template-columns:repeat(auto-fit,minmax(max(230px,17vw),1fr))}.tasten .breit{min-height:104px;font-size:34px}.tasten .klein{min-height:88px;font-size:25px}
+.losen small,.spurt small{font-size:19px}.tasten.losen{grid-template-columns:repeat(auto-fit,minmax(max(230px,17vw),1fr))}.tasten .breit{min-height:104px;font-size:34px}.tasten .klein{min-height:88px;font-size:25px}
 .b,.wahl2 button,.reihe .b{min-height:64px;font-size:22px}input:not([type=checkbox]):not([type=radio]),select,textarea{min-height:64px;font-size:22px}
 .info,.kacheln span{font-size:20px}.zeile strong{font-size:25px}.zeile .b{min-height:58px;font-size:20px}.zeile img{width:92px;height:92px}.marke{font-size:18px}.code{font-size:26px}
 summary{font-size:25px;padding:20px}details[open]{columns:2;column-gap:20px}details[open]>summary{column-span:all}details>.karte{break-inside:avoid}

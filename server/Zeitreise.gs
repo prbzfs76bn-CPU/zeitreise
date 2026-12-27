@@ -111,7 +111,7 @@ function speichern_(s) {
 const laeuft_ = (s) => s.musik || (s.hist.length && s.hist[s.hist.length - 1].sieger) || '';
 function oeffentlich_(s) {
   const r = s.r, jetzt = Date.now(), n = naechsteSchwelle_(s);
-  return { key: s.key, name: s.name, musik: laeuft_(s), cfg: { namen: s.cfg.namen, ergebnisse: s.cfg.ergebnisse, stimmenzahl: s.cfg.stimmenzahl, animation: s.cfg.animation, sound: s.cfg.sound, auto: s.cfg.auto, abholung: s.cfg.abholung, siegDauer: s.cfg.siegDauer },
+  return { key: s.key, name: s.name, musik: laeuft_(s), cfg: { namen: s.cfg.namen, ergebnisse: s.cfg.ergebnisse, stimmenzahl: s.cfg.stimmenzahl, animation: s.cfg.animation, sound: s.cfg.sound, endspurt: !!s.cfg.endspurt, auto: s.cfg.auto, abholung: s.cfg.abholung, siegDauer: s.cfg.siegDauer },
     r: { id: r.id, nr: r.nr, phase: r.phase, start: r.start, ende: r.ende, rest: r.rest, v: r.v, stich: r.stich, sieger: r.sieger, siegAb: r.siegAb, siegBis: r.siegBis },
     letzter: s.hist.length ? { nr: s.hist[s.hist.length - 1].nr, sieger: s.hist[s.hist.length - 1].sieger } : null,
     naechste: s.cfg.gewinnspiel && n ? n.fehlen : 0, gewinnspiel: s.cfg.gewinnspiel && s.preise.some((p) => p.aktiv && p.weg < p.anzahl),
@@ -334,7 +334,7 @@ const AKTION = {
   },
   einstellungen(s, b) {
     const c = s.cfg, n = b.cfg || {};
-    ['auto', 'namen', 'ergebnisse', 'stimmenzahl', 'gewinnspiel', 'ausschluss', 'nameZeigen', 'animation', 'sound'].forEach((k) => { if (typeof n[k] === 'boolean') c[k] = n[k]; });
+    ['auto', 'namen', 'ergebnisse', 'stimmenzahl', 'gewinnspiel', 'ausschluss', 'nameZeigen', 'animation', 'sound', 'endspurt'].forEach((k) => { if (typeof n[k] === 'boolean') c[k] = n[k]; });
     if (n.dauer !== undefined) c.dauer = zahl_(n.dauer, 'Abstimmungsdauer', 0.5, 1440);
     if (n.stichDauer !== undefined) c.stichDauer = zahl_(n.stichDauer, 'Dauer der Stichwahl', 0.5, 120);
     if (n.siegDauer !== undefined) c.siegDauer = zahl_(n.siegDauer, 'Siegeranzeige', 5, 600);

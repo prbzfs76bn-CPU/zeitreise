@@ -129,3 +129,11 @@ body.maus #regie{opacity:1;pointer-events:auto}
 #spielt:not([hidden])+.zahlen{margin-top:1.4rem}
 body.ruhig .szene *,body.ruhig .szene *::before,body.ruhig .szene *::after{animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important}
 body.ruhig .strahler,body.ruhig .punkte,body.ruhig .fuellung::after{display:none}
+
+/* Endspurt: Sprüche in den letzten drei Minuten, QR-Code und Uhr bleiben frei */
+#endspurt{position:absolute;left:3rem;width:141.5rem;top:27rem;height:52rem;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4rem;text-align:center;padding:2rem 4rem;border-radius:4rem;border:.8rem solid #fff;background:linear-gradient(115deg,#d6156f,#7b30e0 52%,#0a72c2);box-shadow:0 0 3rem rgba(255,255,255,.55),0 0 12rem rgba(255,45,149,.9);font-family:Unbounded;font-weight:800;text-transform:uppercase;animation:reinflug .7s cubic-bezier(.2,1.5,.4,1),wackeln 1.1s .8s ease-in-out infinite alternate}
+#endspurt.weg{animation:rausflug .45s ease-in forwards}
+@keyframes reinflug{from{transform:translateX(-150rem) rotate(-8deg)}}@keyframes rausflug{to{transform:translateX(-160rem) rotate(5deg)}}@keyframes wackeln{from{transform:rotate(-.7deg)}to{transform:rotate(.7deg) scale(1.02)}}
+#endspurt b{display:block;font-size:12.5rem;line-height:1.04;letter-spacing:-.05em;color:var(--gold);text-shadow:0 .6rem 0 #4a0a55,0 0 3rem rgba(20,0,50,.6);text-wrap:balance}
+#endspurt span{display:block;font-size:6.2rem;line-height:1.12;letter-spacing:-.03em;text-shadow:0 .3rem 0 #4a0a55;text-wrap:balance}
+#endspurt.zahl{animation:none}#endspurt.zahl b{font-size:36rem;line-height:.98;animation:zahl 1s}

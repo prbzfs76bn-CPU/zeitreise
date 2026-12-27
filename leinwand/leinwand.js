@@ -86,12 +86,40 @@ function gewinnZeigen(x, t) {
 }
 function bild(ziel, x) { if (!x.foto) return; const b = el('img', 'gfoto'); b.alt = ''; b.hidden = true; ziel.append(b); ZR.foto(x.foto).then((d) => { if (d) { b.src = d; b.hidden = false; } }); }
 
+// ---------- Endspurt: Sprüche in den letzten drei Minuten (in der Verwaltung an- und ausschaltbar) ----------
+// [Restsekunden, große Zeile, kleine Zeile]; je Runde wechselt die kleine Zeile
+const SPRUECHE = [
+  [180, 'Nur noch 3 Minuten!', ['Stimm jetzt ab!', 'Handy raus und abstimmen!']],
+  [160, 'Handy raus!', ['Code scannen und dein Jahrzehnt wählen!', 'Scannen, tippen, fertig!']],
+  [140, (v) => (v === 'gleich' ? 'Kopf an Kopf!' : v ? 'Die ' + MARKE[v] + ' liegen vorn!' : 'Noch keine Stimme!'), (v) => (v === 'gleich' ? 'Deine Stimme entscheidet!' : v ? 'Lasst ihr euch das gefallen?' : 'Wer macht den Anfang?')],
+  [120, 'Nur noch 2 Minuten!', ['Jede Stimme zählt!', 'Du bestimmst das Jahr!']],
+  [100, 'Hast du schon abgestimmt?', ['Und dein Nachbar?', 'Frag mal am Tresen nach!']],
+  [80, 'Wer nicht abstimmt …', ['… der muss tanzen!', '… der gibt einen aus!']],
+  [60, 'Letzte Minute!', ['Jetzt oder nie!', 'Auf geht’s, Endspurt!']],
+  [44, (v) => (v === 'gleich' ? 'Gleichstand!' : 'Da geht noch was!'), (v) => (v === 'gleich' ? 'Eine Stimme reicht zum Sieg!' : 'Hol deine Freunde dazu!')],
+  [30, 'Nur noch 30 Sekunden!', ['Schnell, schnell, schnell!', 'Gebt alles!']],
+  [19, 'Letzte Chance!', ['Gleich ist Schluss!', 'Gleich steht der Sieger fest!']],
+];
+let spruch = '';
+function endspurt(t) {
+  const r = p.r, e = $('endspurt'), rest = Math.ceil((r.ende - t) / 1000); let k = '', x = null;
+  if (p.cfg.endspurt && r.phase === 'laeuft' && rest > 0 && rest <= 180) {
+    if (rest <= 10) k = r.id + 'z' + rest; else { x = SPRUECHE.find((y) => rest <= y[0] && rest > y[0] - 8); if (x) k = r.id + 's' + x[0]; }
+  }
+  if (k === spruch) return; const vorher = spruch; spruch = k;
+  if (!k) { if (vorher.includes('s') && r.phase === 'laeuft' && p.cfg.endspurt) { e.className = 'weg'; setTimeout(() => { if (!spruch) e.hidden = true; }, 430); } else e.hidden = true; return; }
+  const b = el('b'), u = el('span'), v = ZR.vorn(r.v);
+  if (x) { b.textContent = typeof x[1] === 'function' ? x[1](v) : x[1]; u.textContent = typeof x[2] === 'function' ? x[2](v) : x[2][r.nr % x[2].length]; } else { b.textContent = rest; u.textContent = 'Jetzt noch abstimmen!'; }
+  e.replaceChildren(b, u); e.className = x ? '' : 'zahl'; e.hidden = false; if (x) { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
+  einmal(k, x ? 'rauschen' : 'tick');
+}
+
 function takt() {
   if (!p) return;
   const t = ZR.jetzt(), x = p.shows.find((y) => y.ab <= t && y.bis > t), r = p.r;
   if (x) gewinnZeigen(x, t);
   else if (r.phase === 'sieg' && r.sieger && t >= r.siegAb && t < r.siegBis) siegZeigen(t);
-  else { schluessel = ''; zeige('abstimmung'); uhr(t); }
+  else { schluessel = ''; zeige('abstimmung'); uhr(t); endspurt(t); }
 }
 setInterval(takt, 90);
 W.forEach((w) => { new Image().src = '../bild/sieg-' + w + '.jpg'; });
